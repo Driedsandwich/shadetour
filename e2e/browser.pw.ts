@@ -16,16 +16,24 @@ test('opens the computed example under a subfolder and remains functional with z
   const status = page.locator('#status');
   const shortest = page.getByRole('row', { name: /^Shortest route/ });
   const slider = page.getByRole('slider', { name: 'Time in New York' });
+  await expect(page.locator('#shortest-bar .exposure')).toHaveText('1,153 m in direct sun');
+  await expect(page.locator('#shadier-bar .exposure')).toHaveText('276 m in direct sun');
+  await expect(page.getByLabel('Start corner')).toHaveValue('42430344');
+  await expect(page.getByLabel('End corner')).toHaveValue('42458333');
+  await page.locator('#route-details > summary').click();
   await expect(shortest).toBeVisible();
-  await expect(page.getByLabel('Start corner')).toHaveValue('4625652083');
-  await expect(page.getByLabel('End corner')).toHaveValue('42437644');
-  await expect(shortest.getByRole('cell').nth(0)).toHaveText('559.5');
-  await expect(shortest.getByRole('cell').nth(2)).toHaveText('159.4');
+  await expect(shortest.getByRole('cell').nth(0)).toHaveText('1336.8');
+  await expect(shortest.getByRole('cell').nth(2)).toHaveText('1152.6');
   await expect(page.locator('#utc')).toContainText('2026-07-21T16:00:00.000Z');
   await expect(page.getByRole('img', { name: /Midtown Manhattan/ })).toBeVisible();
-  expect(requests).toHaveLength(2);
+  expect(requests).toHaveLength(3);
   expect(requests[0]).toBe(baseURL);
-  expect(requests[1]).toMatch(/\/verification\/walking-shade\/assets\/[^/]+\.js$/);
+  const assets = requests.slice(1);
+  for (const request of assets) {
+    expect(new URL(request).origin).toBe(new URL(baseURL!).origin);
+    expect(new URL(request).pathname).toMatch(/^\/verification\/walking-shade\/assets\/[^/]+\.(css|js)$/);
+  }
+  expect(assets.map((request) => request.slice(-3)).sort()).toEqual(['.js', 'css']);
 
   const later: string[] = [];
   const sockets: string[] = [];
@@ -40,8 +48,14 @@ test('opens the computed example under a subfolder and remains functional with z
   await expect(slider).toHaveAttribute('aria-valuetext', '12:15 New York time');
   await expect(page.locator('#utc')).toContainText('2026-07-21T16:15:00.000Z');
   await expect(page.locator('#shadow-ms')).toHaveText(/^\d+\.\d{2}$/);
-  await page.getByLabel('Show building shadows').check();
+  await page.locator('#route-options > summary').click();
+  const overlay = page.getByLabel('Show building shadows');
+  await expect(overlay).toBeChecked();
+  await overlay.uncheck();
+  await expect(page.locator('#shadows')).toHaveAttribute('d', '');
+  await overlay.check();
   await expect(page.locator('#shadows')).toHaveAttribute('d', /^M/);
+  await page.getByRole('button', { name: 'Load summer noon example' }).click();
 
   await slider.fill('840');
   await expect(page.getByRole('row', { name: /^Alternative 1/ }).getByRole('cell').nth(2)).toHaveText('326.6');
@@ -97,8 +111,8 @@ test('opens the computed example under a subfolder and remains functional with z
 
 test('updates the visible shadow overlay at all 57 New York time steps', async ({ page }, testInfo) => {
   await page.goto('./');
-  await expect(page.getByRole('row', { name: /^Shortest route/ })).toBeVisible();
-  await page.getByLabel('Show building shadows').check();
+  await expect(page.locator('#shortest-bar')).toBeVisible();
+  await expect(page.locator('#shadows')).toHaveAttribute('d', /^M/);
 
   const steps = await page.evaluate(async () => {
     const slider = document.querySelector<HTMLInputElement>('#time')!;
@@ -140,6 +154,7 @@ test('updates the visible shadow overlay at all 57 New York time steps', async (
 
 test('shows the low-sun caveat with the route numbers', async ({ page }) => {
   await page.goto('./');
+  await expect(page.locator('#shortest-bar')).toBeVisible();
   await page.getByRole('slider', { name: 'Time in New York' }).fill('360');
   await expect(page.locator('#utc')).toContainText('2026-07-21T10:00:00.000Z');
   await expect(page.getByText(/Low sun\./)).toBeVisible();
@@ -147,27 +162,79 @@ test('shows the low-sun caveat with the route numbers', async ({ page }) => {
 
 test('reports endpoints that snap to the same point even at night', async ({ page }) => {
   await page.goto('./');
+  await expect(page.locator('#shortest-bar')).toBeVisible();
+  await page.locator('#route-options > summary').click();
   await page.getByRole('button', { name: 'Load winter evening example' }).click();
   await expect(page.locator('#utc')).toContainText('2026-01-21T23:00:00.000Z');
   await page.getByLabel('End corner').selectOption(await page.getByLabel('Start corner').inputValue());
   await expect(page.locator('#status')).toContainText('snap to the same point');
+  await page.locator('#route-details > summary').click();
   await expect(page.getByRole('row', { name: /^Shortest route/ }).getByRole('cell').nth(0)).toHaveText('0.0');
 });
 
 test('refuses dates beyond the solar model in the browser', async ({ page }) => {
   await page.goto('./');
+  await expect(page.locator('#shortest-bar')).toBeVisible();
+  await page.locator('#route-details > summary').click();
   await expect(page.getByRole('row', { name: /^Shortest route/ })).toBeVisible();
   await page.getByLabel('Date in New York').fill('9999-07-21');
   await expect(page.locator('#status')).toHaveText(/through 3000/);
   await expect(page.getByRole('row', { name: /^Shortest route/ })).toBeHidden();
 });
 
-test('shows height coverage, solar position and route modeling distances on the plain page', async ({ page }) => {
+test('shows height coverage, solar position and route modeling distances on the comparison page', async ({ page }) => {
   await page.goto('./');
-  await expect(page.getByText(/141 of 1170 buildings have no usable height/i)).toBeVisible();
+  await expect(page.getByText(/141 of 1,170 buildings have no usable height/i)).toBeVisible();
   await expect(page.locator('#utc')).toContainText('2026-07-21T16:00:00.000Z');
   await expect(page.locator('#utc')).toContainText('2026-07-21 12:00:00');
   await expect(page.locator('#utc')).toContainText(/altitude.*azimuth/i);
+  await page.locator('#route-details > summary').click();
   await expect(page.getByRole('columnheader', { name: /centreline/i })).toBeVisible();
   await expect(page.getByRole('columnheader', { name: /^Inside footprints \(m\)$/i })).toBeVisible();
+});
+
+test('shares the route scale and highlights a section at 15:00 with pointer and keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('./');
+  const slider = page.getByRole('slider', { name: 'Time in New York' });
+  await expect(page.locator('#status')).toHaveText('36 m farther, 877 m less sun.');
+  await expect(slider).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#time-help')).toBeInViewport({ ratio: 1 });
+  const shortest = page.locator('#shortest-bar .route-bar');
+  const shadier = page.locator('#shadier-bar .route-bar');
+  const axis = page.locator('#distance-axis');
+  const ratio = async (bar: typeof shortest) => (await bar.boundingBox())!.width / (await axis.boundingBox())!.width;
+  expect(await ratio(shortest)).toBeCloseTo(1336.8 / 1500, 3);
+  expect(await ratio(shadier)).toBeCloseTo(1372.9 / 1500, 3);
+  const before = await page.locator('#shadows').getAttribute('d');
+
+  await slider.fill('900');
+  await expect(page.locator('#status')).toHaveText('39 m farther, 549 m less sun.');
+  await expect(page.locator('#local-time')).toHaveText('15:00');
+  await expect(page.locator('#shadows')).not.toHaveAttribute('d', before!);
+  await expect(page.locator('#shortest-bar .exposure')).toHaveText('673 m in direct sun');
+  await expect(page.locator('#shadier-bar .exposure')).toHaveText('124 m in direct sun');
+
+  const first = shadier.getByRole('button').first();
+  await first.hover();
+  const highlight = page.locator('#segment-highlight');
+  await expect(highlight).toHaveAttribute('d', /^M.+/);
+  await expect(first).toHaveClass(/active/);
+  await expect(page.locator('#segment-readout')).toHaveText((await first.getAttribute('aria-label'))!);
+  const firstPath = await highlight.getAttribute('d');
+  await first.press('ArrowRight');
+  await expect(shadier.getByRole('button').nth(1)).toBeFocused();
+  await expect(highlight).toHaveAttribute('d', /^M.+/);
+  await expect(highlight).not.toHaveAttribute('d', firstPath!);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+  await page.locator('#route-details > summary').click();
+  await page.locator('#route-options > summary').click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await expect(page.getByRole('link', { name: 'Open Database License 1.0' })).toBeVisible();
+  await expect(shortest).toBeVisible();
+  await expect(shadier).toBeVisible();
+  await expect(slider).toBeVisible();
+  await expect(page.locator('#compare')).toBeVisible();
 });

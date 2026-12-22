@@ -1,5 +1,30 @@
 # Result
 
+## Shadetour page
+
+The opening example walks from 6th Avenue & West 45th Street to East 36th Street & Park Avenue on 21 July 2026 at 12:00 in New York. The engine gives 1,153 m in direct sun on the 1,337 m shortest route and 276 m in direct sun on the 1,373 m alternative. The comparison shows the alternative with the least modeled direct sun. Its trade is 36 m farther for 877 m less sun. Route details retains both alternatives and their measurements.
+
+### Verification
+
+| Check | Passed | Failed |
+| --- | ---: | ---: |
+| Strict TypeScript check | 1 | 0 |
+| Unit tests | 106 | 0 |
+| Production build | 1 | 0 |
+| Chromium browser tests | 7 | 0 |
+
+The browser tests exercised the built page at a subfolder, confirmed zero requests after loading and checked all 57 time steps. The time sweep measured a median of 35.8 ms and a maximum of 91.4 ms from input dispatch to DOM update. The browser checks also covered pointer and keyboard highlighting, forced colours, reduced motion and zero horizontal overflow at 390 px with both disclosures open.
+
+The build reported a size advisory for the bundled JavaScript.
+
+### Capture review
+
+- The first captures clipped the slider at 720 px and let the native corner lists overflow at 390 px. Constrained the lists and tightened the desktop layout.
+- The next captures showed a wrapped attribution link, a long trade line on mobile and weak separation between buildings and shadows. Shortened the link label and trade line, aligned route lengths with the bars and strengthened shadow contrast.
+- Reviewed the four retaken PNGs. They show the 1280×720 first view, the 1280 px full page, the 390 px full page and the 15:00 comparison with one shade section highlighted on the map.
+
+## Engine and command-line results
+
 The bundled Midtown Manhattan extract covers 40.7480° to 40.7588° N and 73.9925° to 73.9783° W, about 1.2 × 1.2 km. It was fetched at 2026-12-22 03:07:56 UTC from an OpenStreetMap snapshot dated 2026-12-22 03:06:44 UTC. © OpenStreetMap contributors, ODbL. [Open Database License 1.0](data/ODbL-1.0.txt)
 
 | Building height provenance | Count |

@@ -1,10 +1,13 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { WorkerReply, WorkerRequest } from '../src/app/protocol.ts';
+import { endpointPoint } from '../src/app/catalogue.ts';
+import { buildNetwork, compareRoutes, exposureForSun, sun } from '../src/core/index.ts';
 import { area, boxRing, building, way } from './fixtures.ts';
 
-const input = vi.hoisted(() => ({ area: '' }));
+const input = vi.hoisted(() => ({ area: '', names: '{"wayNames":{}}' }));
 vi.mock('../data/area.json?raw', () => ({ get default() { return input.area; } }));
-vi.mock('../data/street-names.json?raw', () => ({ default: '{"wayNames":{}}' }));
+vi.mock('../data/street-names.json?raw', () => ({ get default() { return input.names; } }));
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -47,4 +50,37 @@ it.each([
   input.area = data;
   const run = await worker();
   expect(run({ id: 1, type: 'initialize' })).toMatchObject({ type: 'error', reason: 'data-failed', detail: expect.stringMatching(detail) });
+});
+
+it('calculates the first Midtown noon example with the same figures as the engine', async () => {
+  input.area = readFileSync(new URL('../data/area.json', import.meta.url), 'utf8');
+  input.names = readFileSync(new URL('../data/street-names.json', import.meta.url), 'utf8');
+  const run = await worker();
+  const catalogueReply = run({ id: 1, type: 'initialize' });
+  if (catalogueReply?.type !== 'catalogue') throw new Error('Expected the bundled catalogue');
+  const { catalogue } = catalogueReply;
+  const example = catalogue.examples[0].input;
+  expect(catalogue.examples.map(({ id }) => id)).toEqual(['midtown', 'summer', 'winter']);
+  expect(example).toMatchObject({ date: '2026-07-21', minute: 720 });
+  expect(catalogue.corners.find(({ id }) => example.start?.kind === 'corner' && id === example.start.id)?.label)
+    .toBe('6th Avenue & West 45th Street');
+  expect(catalogue.corners.find(({ id }) => example.end?.kind === 'corner' && id === example.end.id)?.label)
+    .toBe('East 36th Street & Park Avenue');
+
+  const network = buildNetwork(JSON.parse(input.area));
+  const { lat, lon } = network.projection.origin;
+  const instant = new Date('2026-07-21T16:00:00.000Z');
+  const snapshot = exposureForSun(network, sun(lat, lon, instant), instant);
+  const engine = compareRoutes(snapshot,
+    network.projection.unproject(endpointPoint(catalogue.corners, example.start!)!),
+    network.projection.unproject(endpointPoint(catalogue.corners, example.end!)!));
+  if (engine.status !== 'ok') throw new Error('Expected a route comparison');
+
+  const reply = run({ id: 2, type: 'calculate', includeScene: true, input: example });
+  if (reply?.type !== 'outcome' || reply.outcome.status !== 'result') throw new Error('Expected an alternative');
+  const { comparison } = reply.outcome;
+  expect(comparison.alternatives.length).toBeGreaterThan(0);
+  const figures = ({ lengthM, sunM }: { lengthM: number; sunM: number }) => ({ lengthM, sunM });
+  expect([comparison.shortest, ...comparison.alternatives].map(figures))
+    .toEqual([engine.shortest, ...engine.alternatives].map(figures));
 });

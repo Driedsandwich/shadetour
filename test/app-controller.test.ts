@@ -75,6 +75,7 @@ describe('app controller', () => {
     const unsubscribe = app.subscribe((state) => states.push(state));
     app.dispatch({ type: 'initialize' });
     const worker = app.workers[0];
+    expect(app.getState().showShadows).toBe(true);
     expect(states.map(({ status }) => status)).toEqual(['empty', 'working']);
     expect(worker.last.type).toBe('initialize');
     worker.reply({ id: worker.last.id, type: 'catalogue', catalogue });

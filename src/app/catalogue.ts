@@ -41,11 +41,20 @@ function examplePair(network: Network, corners: readonly Corner[]): [Corner, Cor
 }
 
 function examplesFor(network: Network, corners: readonly Corner[]): Catalogue['examples'] {
-  const pair = examplePair(network, corners);
-  if (!pair) return [];
-  const [start, end] = pair;
   const endpoint = (corner: Corner): Endpoint => ({ kind: 'corner', id: corner.id });
+  const noonStart = corners.find(({ label }) => label === '6th Avenue & West 45th Street');
+  const noonEnd = corners.find(({ label }) => label === 'East 36th Street & Park Avenue');
+  const noon = noonStart && noonEnd ? [{
+    id: 'midtown', label: 'Midtown noon', input: {
+      start: endpoint(noonStart), end: endpoint(noonEnd), date: '2026-07-21', minute: 12 * 60,
+    },
+  }] : [];
+
+  const pair = examplePair(network, corners);
+  if (!pair) return noon;
+  const [start, end] = pair;
   return [
+    ...noon,
     { id: 'summer', label: 'Summer noon', input: {
       start: endpoint(start), end: endpoint(end), date: '2026-07-21', minute: 12 * 60,
     } },

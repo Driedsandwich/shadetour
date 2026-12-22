@@ -1,10 +1,12 @@
+import './style.css';
 import InlineWorker from './worker.ts?worker&inline';
 import licence from '../../data/ODbL-1.0.txt?raw';
 import { createController } from './controller.ts';
 import type { AppState } from './controller.ts';
-import type { AppRoute, Catalogue, Comparison, Endpoint, MapPolygon } from './state.ts';
-import { buildingHeightDescription, LOW_SUN_WARNING, solarDescription } from '../core/index.ts';
-import type { Point } from '../core/index.ts';
+import type { AppRoute, Catalogue, Comparison, Endpoint, MapPolygon, Scene } from './state.ts';
+import { LOW_SUN_WARNING, solarDescription } from '../core/index.ts';
+import type { ExposurePiece } from '../core/index.ts';
+import { distanceStep, drawAxis, drawBar, formatMetres, formatOffset, line, segmentPath } from './route-chart.ts';
 import { FIRST_MINUTE, LAST_MINUTE, STEP_MINUTES, formatTime } from './time.ts';
 
 const controller = createController(() => new InlineWorker());
@@ -27,6 +29,7 @@ const examples = element<HTMLElement>('examples');
 const status = element<HTMLParagraphElement>('status');
 const heightCoverage = element<HTMLParagraphElement>('height-coverage');
 const routes = element<HTMLTableElement>('routes');
+const routeMeasurements = element<HTMLElement>('route-measurements');
 const rows = element<HTMLTableSectionElement>('route-rows');
 const routeWarnings = element<HTMLParagraphElement>('route-warnings');
 const mapFigure = element<HTMLElement>('map-figure');
@@ -39,8 +42,18 @@ const buildings = element<SVGPathElement>('buildings');
 const streets = element<SVGPathElement>('streets');
 const shadows = element<SVGPathElement>('shadows');
 const shortest = element<SVGPathElement>('shortest');
-const startMarker = element<SVGTextElement>('start-marker');
-const endMarker = element<SVGTextElement>('end-marker');
+const startMarker = element<SVGGElement>('start-marker');
+const endMarker = element<SVGGElement>('end-marker');
+const shadier = element<SVGPathElement>('shadier');
+const routeHalo = element<SVGPathElement>('route-halo');
+const segmentHighlight = element<SVGPathElement>('segment-highlight');
+const segmentHalo = element<SVGPathElement>('segment-halo');
+const segmentReadout = element<HTMLParagraphElement>('segment-readout');
+const axis = element<HTMLElement>('distance-axis');
+const shortestBar = element<HTMLElement>('shortest-bar');
+const shadierBar = element<HTMLElement>('shadier-bar');
+const lowSun = element<HTMLParagraphElement>('low-sun');
+const routeDetails = element<HTMLDetailsElement>('route-details');
 const timing = element<HTMLParagraphElement>('timing');
 const utc = element<HTMLSpanElement>('utc');
 const shadowMs = element<HTMLOutputElement>('shadow-ms');
@@ -49,10 +62,6 @@ const workerMs = element<HTMLOutputElement>('worker-ms');
 time.min = String(FIRST_MINUTE);
 time.max = String(LAST_MINUTE);
 time.step = String(STEP_MINUTES);
-
-function line(points: readonly Point[]): string {
-  return points.length ? 'M' + points.map(({ x, y }) => x.toFixed(2) + ',' + (-y).toFixed(2)).join(' ') : '';
-}
 
 function polygon(rings: MapPolygon): string {
   return rings.map((ring) => line(ring) + 'Z').join('');
@@ -68,9 +77,11 @@ function drawCatalogue(catalogue: Catalogue): void {
   }
   buildings.setAttribute('d', data.buildings.map(polygon).join(''));
   streets.setAttribute('d', data.streets.map(line).join(''));
-  mapCaption.textContent = data.label + '. Map of the walkable streets, buildings, and shortest route.';
+  mapCaption.textContent = data.label;
   mapFigure.hidden = false;
-  heightCoverage.textContent = buildingHeightDescription(data.heightCoverage);
+  const { unknown, total } = data.heightCoverage;
+  heightCoverage.textContent = formatMetres(unknown) + ' of ' + formatMetres(total)
+    + ' buildings have no usable height and cast no shadow.';
   heightCoverage.hidden = false;
 
   for (const select of [start, end]) {
@@ -95,14 +106,16 @@ function syncEndpoint(select: HTMLSelectElement, endpoint: Endpoint | null): voi
   select.value = endpoint?.kind === 'map' ? '@map' : endpoint?.id ?? '';
 }
 
-function marker(node: SVGTextElement, label: string, endpoint: Endpoint | null, catalogue: Catalogue | null): void {
+function marker(node: SVGGElement, endpoint: Endpoint | null, catalogue: Catalogue | null): void {
   const point = endpoint?.kind === 'map' ? endpoint.point
     : catalogue?.corners.find(({ id }) => id === endpoint?.id)?.point;
-  node.textContent = point ? label : '';
-  if (point) {
-    node.setAttribute('x', String(point.x));
-    node.setAttribute('y', String(-point.y));
-  }
+  node.toggleAttribute('hidden', !point);
+  if (!point || !catalogue) return;
+  node.setAttribute('transform', 'translate(' + point.x + ' ' + -point.y + ')');
+  const label = node.querySelector('text')!;
+  const nearLeft = point.x < catalogue.map.bounds.minX + 170;
+  label.setAttribute('dx', nearLeft ? '36' : '-36');
+  label.setAttribute('text-anchor', nearLeft ? 'start' : 'end');
 }
 
 function routeRow(label: string, route: AppRoute): HTMLTableRowElement {
@@ -117,23 +130,77 @@ function routeRow(label: string, route: AppRoute): HTMLTableRowElement {
   return row;
 }
 
+function mostShade(comparison: Comparison | null): AppRoute | undefined {
+  return comparison?.alternatives.reduce<AppRoute | undefined>(
+    (best, route) => !best || route.sunM < best.sunM ? route : best, undefined,
+  );
+}
+
+function highlightSegment(route: AppRoute | null, piece: ExposurePiece | null): void {
+  const path = route && piece ? segmentPath(route, piece) : '';
+  segmentHalo.setAttribute('d', path);
+  segmentHighlight.setAttribute('d', path);
+  segmentHighlight.classList.toggle('shade-highlight', piece?.inSun === false);
+  segmentReadout.textContent = piece
+    ? (piece.inSun ? 'Sun' : 'Shade') + ' from ' + formatOffset(piece.startM) + ' to ' + formatOffset(piece.endM) + ' m'
+    : 'Point to a bar section to find it on the map.';
+}
+
 function drawRoutes(comparison: Comparison | null): void {
-  routes.hidden = !comparison;
+  const alternative = mostShade(comparison);
+  const shortestPath = comparison ? line(comparison.shortest.geometry) : '';
+  const shadierPath = alternative ? line(alternative.geometry) : '';
+  shortest.setAttribute('d', shortestPath);
+  shadier.setAttribute('d', shadierPath);
+  routeHalo.setAttribute('d', shortestPath + shadierPath);
+  highlightSegment(null, null);
+
+  routeMeasurements.hidden = routes.hidden = shortestBar.hidden = !comparison;
+  shadierBar.hidden = !alternative;
+  axis.hidden = segmentReadout.hidden = !comparison?.shortest.lengthM;
   rows.replaceChildren();
-  shortest.setAttribute('d', comparison ? line(comparison.shortest.geometry) : '');
-  if (comparison) {
-    rows.append(routeRow('Shortest route', comparison.shortest),
-      ...comparison.alternatives.map((route, index) => routeRow('Alternative ' + (index + 1), route)));
+  if (!comparison) return;
+  rows.append(routeRow('Shortest route', comparison.shortest),
+    ...comparison.alternatives.map((route, index) => routeRow('Alternative ' + (index + 1), route)));
+
+  const step = distanceStep(Math.max(comparison.shortest.lengthM, alternative?.lengthM ?? 0));
+  drawAxis(axis, step);
+  drawBar(shortestBar, 'Shortest route', 'shortest', comparison.shortest, 3 * step,
+    (piece) => highlightSegment(comparison.shortest, piece));
+  if (alternative) {
+    drawBar(shadierBar, 'Route with less sun', 'shadier', alternative, 3 * step,
+      (piece) => highlightSegment(alternative, piece));
   }
 }
 
+function resultText(state: AppState): string {
+  if (state.status === 'result') {
+    const { shortest } = state.comparison;
+    const alternative = mostShade(state.comparison);
+    if (alternative) {
+      const extra = alternative.lengthM - shortest.lengthM;
+      const avoided = shortest.sunM - alternative.sunM;
+      const walking = extra > 0 && extra < 0.5 ? 'Under 1 m farther' : formatMetres(extra) + ' m farther';
+      const shade = avoided < 0.5 ? 'under 1 m less sun' : formatMetres(avoided) + ' m less sun';
+      return walking + ', ' + shade + '.';
+    }
+  }
+  if (state.status === 'no-finding' && state.reason === 'shortest-best') {
+    return 'No route with less direct sun was found.';
+  }
+  return state.message;
+}
+
+let drawnComparison: Comparison | null = null;
+let drawnScene: Scene | null = null;
 let previous: AppState | undefined;
 controller.subscribe((state) => {
   if (state.catalogue && state.catalogue !== previous?.catalogue) drawCatalogue(state.catalogue);
   fields.disabled = !state.catalogue;
   clear.disabled = !state.catalogue;
   compare.disabled = !state.catalogue && state.status === 'working';
-  cancel.disabled = state.status !== 'working';
+  cancel.disabled = cancel.hidden = state.status !== 'working';
+  date.disabled = time.disabled = !state.catalogue;
 
   const { input } = state;
   if (input !== previous?.input) {
@@ -141,24 +208,34 @@ controller.subscribe((state) => {
     syncEndpoint(end, input.end);
     date.value = input.date;
     time.value = String(input.minute);
+    time.style.setProperty('--time-progress', (100 * (input.minute - FIRST_MINUTE) / (LAST_MINUTE - FIRST_MINUTE)) + '%');
     const clock = formatTime(input.minute);
     localTime.value = clock;
     time.setAttribute('aria-valuetext', clock + ' New York time');
-    marker(startMarker, 'Start', input.start, state.catalogue);
-    marker(endMarker, 'End', input.end, state.catalogue);
+    marker(startMarker, input.start, state.catalogue);
+    marker(endMarker, input.end, state.catalogue);
   }
   mapTarget.value = state.mapTarget;
   showShadows.checked = state.showShadows;
-  if (state.message !== previous?.message) status.textContent = state.message;
+  const message = resultText(state);
+  if (message !== status.textContent) status.textContent = message;
   status.dataset.state = state.status;
 
   const comparison = 'comparison' in state ? state.comparison : null;
-  if (!previous || comparison !== ('comparison' in previous ? previous.comparison : null)) drawRoutes(comparison);
-  const warnings = comparison?.warnings.join(' ') ?? (state.scene?.daylight === 'low-sun' ? LOW_SUN_WARNING : '');
+  if (state.status !== 'working' && comparison !== drawnComparison) {
+    drawRoutes(comparison);
+    drawnComparison = comparison;
+  }
+  const caveat = state.scene?.daylight === 'low-sun' || comparison?.warnings.includes(LOW_SUN_WARNING);
+  lowSun.hidden = !caveat;
+  lowSun.textContent = caveat ? LOW_SUN_WARNING : '';
+  const warnings = comparison?.warnings.filter((warning) => warning !== LOW_SUN_WARNING).join(' ') ?? '';
   if (routeWarnings.textContent !== warnings) routeWarnings.textContent = warnings;
   routeWarnings.hidden = warnings === '';
-  if (state.scene !== previous?.scene || state.showShadows !== previous?.showShadows) {
-    shadows.setAttribute('d', state.showShadows ? state.scene?.shadows.map(polygon).join('') ?? '' : '');
+  const scene = state.showShadows ? state.scene ?? (state.status === 'working' ? drawnScene : null) : null;
+  if (scene !== drawnScene || !previous) {
+    shadows.setAttribute('d', scene?.shadows.map(polygon).join('') ?? '');
+    drawnScene = scene;
   }
   timing.hidden = state.scene === null || state.computeMs === null;
   if (state.scene && state.computeMs !== null) {
@@ -166,6 +243,7 @@ controller.subscribe((state) => {
     shadowMs.value = state.scene.shadowMs.toFixed(2);
     workerMs.value = state.computeMs.toFixed(2);
   }
+  routeDetails.hidden = !drawnComparison && timing.hidden;
   previous = state;
 });
 
@@ -194,7 +272,10 @@ map.addEventListener('click', (event) => {
 });
 
 const licenceDetails = element<HTMLDetailsElement>('open-database-licence');
-element<HTMLAnchorElement>('licence-link').addEventListener('click', () => { licenceDetails.open = true; });
+element<HTMLAnchorElement>('licence-link').addEventListener('click', () => {
+  licenceDetails.hidden = false;
+  licenceDetails.open = true;
+});
 element<HTMLDivElement>('licence-text').replaceChildren(...licence.trim().split(/\r?\n\s*\r?\n/).map((text) => {
   const paragraph = document.createElement('p');
   paragraph.textContent = text;

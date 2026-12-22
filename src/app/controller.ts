@@ -15,7 +15,7 @@ export interface AppController {
 
 export function createController(makeWorker: () => AppWorker): AppController {
   let state: AppState = {
-    input: initialInput, catalogue: null, mapTarget: 'start', showShadows: false,
+    input: initialInput, catalogue: null, mapTarget: 'start', showShadows: true,
     scene: null, computeMs: null, status: 'empty', message: emptyMessage,
   };
   let worker: AppWorker | null = null;

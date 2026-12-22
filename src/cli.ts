@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { buildNetwork, buildingHeightStats, compareRoutes, exposureAt, loadArea, parseUtc } from './core/index.ts';
+import { buildNetwork, buildingHeightStats, compareRoutes, exposureAt, loadArea, parseUtc, solarDateSupported, SOLAR_DATE_MESSAGE } from './core/index.ts';
 import type { GeoPoint, RouteMode } from './core/index.ts';
 import { validPoint } from './core/geo.ts';
 
@@ -23,7 +23,10 @@ function failure(code: number, kind: string, message: string): void {
 
 function coordinate(value: string | undefined): GeoPoint {
   const fields = value?.split(',');
-  if (!fields || fields.length !== 2 || fields.some((field) => field.trim() === '')) throw new Error('Expected LAT,LON coordinates.');
+  const decimal = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+  if (!fields || fields.length !== 2 || fields.some((field) => !decimal.test(field.trim()))) {
+    throw new Error('Expected LAT,LON coordinates in decimal degrees.');
+  }
   const point = { lat: Number(fields[0]), lon: Number(fields[1]) };
   if (!validPoint(point)) throw new Error('Invalid latitude or longitude.');
   return point;
@@ -59,6 +62,7 @@ async function main(): Promise<void> {
       from = coordinate(flags.get('--from'));
       to = coordinate(flags.get('--to'));
       instant = parseUtc(flags.get('--utc') ?? '');
+      if (!solarDateSupported(instant)) throw new RangeError(SOLAR_DATE_MESSAGE);
       const requested = flags.get('--mode') ?? 'shade';
       if (requested !== 'shade' && requested !== 'winter') throw new Error('Mode must be shade or winter.');
       mode = requested;
@@ -93,7 +97,7 @@ async function main(): Promise<void> {
     }
     const lines = [result.shortest, ...result.alternatives].map((route) =>
       `k=${route.k}  ${route.lengthM.toFixed(1)} m  ${route.minutes.toFixed(1)} min  ${route.sunM.toFixed(1)} m in sun`);
-    output(value, [result.message, ...lines, attribution].join('\n'));
+    output(value, [result.message, ...lines, ...result.warnings, attribution].join('\n'));
   } catch {
     failure(1, 'data', 'The area could not be loaded or processed.');
   }

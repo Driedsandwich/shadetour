@@ -1,7 +1,7 @@
 import areaJSON from '../../data/area.json?raw';
 import namesJSON from '../../data/street-names.json?raw';
 import { endpointPoint, makeCatalogue, namedCorners } from './catalogue.ts';
-import { buildNetwork, compareRoutes, exposureForSun, loadArea, sun } from '../core/index.ts';
+import { buildNetwork, compareRoutes, exposureForSun, loadArea, solarDateSupported, sun } from '../core/index.ts';
 import { validPoint } from '../core/geo.ts';
 import type { Caster, ExposureSnapshot } from '../core/index.ts';
 import { appRoute } from './route-pieces.ts';
@@ -41,6 +41,7 @@ function calculate(
   const { id, input } = request;
   const instant = newYorkInstant(input.date, input.minute);
   if (typeof instant === 'string') return { scene: null, outcome: unsupported(instant) };
+  if (!solarDateSupported(instant)) return { scene: null, outcome: unsupported('solar-date-range') };
 
   const utc = instant.toISOString();
   const { lat, lon } = network.projection.origin;
@@ -85,9 +86,10 @@ function calculate(
   const comparison = {
     shortest: appRoute(result.shortest, snapshot),
     alternatives: result.alternatives.map((route) => appRoute(route, snapshot)),
+    warnings: result.warnings,
   };
-  if (snapshot.daylight === 'night') return { scene, outcome: noFinding('night', comparison) };
   if (result.shortest.lengthM === 0) return { scene, outcome: noFinding('same-point', comparison) };
+  if (snapshot.daylight === 'night') return { scene, outcome: noFinding('night', comparison) };
   if (result.shortestAlreadyBestExposure) return { scene, outcome: noFinding('shortest-best', comparison) };
   if (!comparison.alternatives.length) return { scene, outcome: noFinding('no-sampled-alternative', comparison) };
   return { scene, outcome: { status: 'result', message: 'Found routes with less direct sun.', comparison } };

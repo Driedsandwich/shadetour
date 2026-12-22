@@ -3,6 +3,7 @@ import licence from '../../data/ODbL-1.0.txt?raw';
 import { createController } from './controller.ts';
 import type { AppState } from './controller.ts';
 import type { AppRoute, Catalogue, Comparison, Endpoint, MapPolygon } from './state.ts';
+import { LOW_SUN_WARNING } from '../core/index.ts';
 import type { Point } from '../core/index.ts';
 import { FIRST_MINUTE, LAST_MINUTE, STEP_MINUTES, formatTime } from './time.ts';
 
@@ -26,6 +27,7 @@ const examples = element<HTMLElement>('examples');
 const status = element<HTMLParagraphElement>('status');
 const routes = element<HTMLTableElement>('routes');
 const rows = element<HTMLTableSectionElement>('route-rows');
+const routeWarnings = element<HTMLParagraphElement>('route-warnings');
 const mapFigure = element<HTMLElement>('map-figure');
 const mapCaption = element<HTMLElement>('map-caption');
 const map = element<SVGSVGElement>('map');
@@ -149,6 +151,9 @@ controller.subscribe((state) => {
 
   const comparison = 'comparison' in state ? state.comparison : null;
   if (!previous || comparison !== ('comparison' in previous ? previous.comparison : null)) drawRoutes(comparison);
+  const warnings = comparison?.warnings.join(' ') ?? (state.scene?.daylight === 'low-sun' ? LOW_SUN_WARNING : '');
+  if (routeWarnings.textContent !== warnings) routeWarnings.textContent = warnings;
+  routeWarnings.hidden = warnings === '';
   if (state.scene !== previous?.scene || state.showShadows !== previous?.showShadows) {
     shadows.setAttribute('d', state.showShadows ? state.scene?.shadows.map(polygon).join('') ?? '' : '');
   }

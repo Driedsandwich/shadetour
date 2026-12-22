@@ -11,6 +11,13 @@ export interface ShadowIndex {
   isShaded(point: Point): boolean;
 }
 
+export const LOW_SUN_WARNING = 'Low sun. Small errors in the map or solar position can move long shadows substantially.';
+
+/** Use the zenith angle near overhead so 90° gives zero horizontal reach. */
+export function solarSlope(altitude: number): number {
+  return altitude < 45 ? Math.tan(altitude * radians) : 1 / Math.tan((90 - altitude) * radians);
+}
+
 interface Shade { box: MetricBounds; rings: Point[][]; reach: number }
 const tolerance = 1e-8;
 
@@ -75,7 +82,7 @@ export function buildShadowIndex(casters: readonly Caster[], domain: MetricBound
   const cells: Shade[][] = Array.from({ length: columns * rows }, () => []);
   const cellX = (x: number): number => Math.floor((x - query.minX) / cellM);
   const cellY = (y: number): number => Math.floor((y - query.minY) / cellM);
-  const tangent = Math.tan(solar.altitude * radians);
+  const tangent = solarSlope(solar.altitude);
 
   for (const caster of casters) {
     const rings = caster.rings.map((ring) => ring.map(rotate));

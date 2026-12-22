@@ -3,6 +3,7 @@ import type { ExposureSnapshot } from './exposure.ts';
 import { clamp, distance, inBbox, lerp, validPoint } from './geo.ts';
 import type { GeoPoint, Point } from './geo.ts';
 import type { Edge, Network, Side } from './graph.ts';
+import { LOW_SUN_WARNING } from './shadows.ts';
 
 export type RouteMode = 'shade' | 'winter';
 export const SHADE_WEIGHTS = [0, 0.15, 0.35, 0.75, 1.5, 3, 6] as const;
@@ -57,6 +58,7 @@ export type RouteComparison =
     /** Exact shade-mode result for the modeled graph. Null in winter mode. */
     readonly shortestAlreadyBestExposure: boolean | null;
     readonly message: string;
+    readonly warnings: readonly string[];
   };
 
 interface Snap { edge: Edge; point: Point; alongM: number; offsetM: number }
@@ -108,20 +110,21 @@ class MinQueue {
 function snap(network: Network, point: GeoPoint, maxSnapM: number): Snap | undefined {
   const target = network.projection.project(point);
   let best: Snap | undefined;
-  let limit = maxSnapM ** 2 + epsilon ** 2;
+  let nearest = Infinity;
   for (const edge of network.edges) {
+    if (edge.lengthM === 0) continue;
     const a = network.nodes[edge.from];
     const b = network.nodes[edge.to];
     const dx = b.x - a.x;
     const dy = b.y - a.y;
-    const t = clamp(((target.x - a.x) * dx + (target.y - a.y) * dy) / edge.lengthM ** 2, 0, 1);
-    const p = lerp(a, b, t);
+    const t = clamp(((target.x - a.x) * dx + (target.y - a.y) * dy) / (dx * dx + dy * dy), 0, 1);
+    const p = t === 1 ? b : lerp(a, b, t);
     const squared = (p.x - target.x) ** 2 + (p.y - target.y) ** 2;
-    if (squared >= limit) continue;
-    limit = squared;
+    if (squared >= nearest) continue;
+    nearest = squared;
     best = { edge, point: p, alongM: t * edge.lengthM, offsetM: Math.sqrt(squared) };
   }
-  return best;
+  return best && best.offsetM <= maxSnapM + epsilon ? best : undefined;
 }
 
 function slice(snapshot: ExposureSnapshot, edge: Edge, fromM: number, toM: number): Slice {
@@ -132,7 +135,7 @@ function slice(snapshot: ExposureSnapshot, edge: Edge, fromM: number, toM: numbe
 }
 
 function allowed(edge: Edge, fromM: number, toM: number): boolean {
-  return Math.abs(fromM - toM) <= epsilon || (toM > fromM ? edge.direction !== 'reverse' : edge.direction !== 'forward');
+  return fromM === toM || (toM > fromM ? edge.direction !== 'reverse' : edge.direction !== 'forward');
 }
 
 interface SearchInput {
@@ -145,9 +148,11 @@ interface SearchInput {
 }
 
 function better(a: Label, b: Label | undefined): boolean {
-  if (!b || a.cost < b.cost) return true;
-  if (a.cost > b.cost) return false;
-  return a.exposure < b.exposure || (a.exposure === b.exposure && a.lengthM < b.lengthM);
+  if (!b || a.cost < b.cost - epsilon) return true;
+  if (a.cost > b.cost + epsilon) return false;
+  if (a.exposure < b.exposure - epsilon) return true;
+  if (a.exposure > b.exposure + epsilon) return false;
+  return a.lengthM < b.lengthM;
 }
 
 function search(input: SearchInput, k: number, exposureOnly = false): Label | undefined {
@@ -216,6 +221,23 @@ function snapResult(network: Network, point: Snap): SnappedPoint {
     distanceFromEdgeStartM: point.alongM, offsetM: point.offsetM };
 }
 
+function routeWarnings(snapshot: ExposureSnapshot, start: Snap, end: Snap, includeSampling: boolean): string[] {
+  const warnings: string[] = [];
+  if (snapshot.daylight === 'low-sun') warnings.push(LOW_SUN_WARNING);
+  if (Math.max(start.offsetM, end.offsetM) >= 0.05) {
+    warnings.push(`Snap offsets of ${start.offsetM.toFixed(1)} m at the start and ${end.offsetM.toFixed(1)} m at the end are excluded from route distance, time and exposure.`);
+  }
+  warnings.push('Access inside or under buildings depends on the map. Walking time assumes 1.3 m/s with no waiting.');
+  if (snapshot.daylight !== 'night') {
+    warnings.push('Direct sun is modeled at one instant using solid building footprints and fully shaded tagged cover. Sampling can miss short gaps and shift shadow edges. The estimate omits building parts and shadows from missing buildings or heights.');
+    if (snapshot.network.area.ways.some(({ tags }) => tags.covered === 'partial')) {
+      warnings.push('A partial cover tag alone gives too little information to estimate the shade it provides.');
+    }
+  }
+  if (includeSampling) warnings.push('Alternatives are sampled and can omit the best route within a detour limit.');
+  return warnings;
+}
+
 /** Compare shortest and sampled weighted routes using one shared exposure snapshot. */
 export function compareRoutes(snapshot: ExposureSnapshot, from: GeoPoint, to: GeoPoint,
   options: RouteOptions = {}): RouteComparison {
@@ -251,6 +273,7 @@ export function compareRoutes(snapshot: ExposureSnapshot, from: GeoPoint, to: Ge
       status: 'ok', mode, start: snapResult(network, start), end: snapResult(network, end),
       shortest, alternatives: [], shortestAlreadyBestExposure: mode === 'shade' ? true : null,
       message: shortest.lengthM === 0 ? 'Start and end snap to the same point.' : 'Night. All routes have zero metres of direct sun.',
+      warnings: routeWarnings(snapshot, start, end, false),
     };
   }
   const preference = (route: { sunM: number }) => mode === 'winter' ? -route.sunM : route.sunM;
@@ -274,11 +297,13 @@ export function compareRoutes(snapshot: ExposureSnapshot, from: GeoPoint, to: Ge
     .map(({ label, k }) => modelRoute(network, start, label, k));
 
   const message = shortestAlreadyBestExposure
-    ? 'The shortest route is already the shadiest.'
+    ? 'The shortest route already has the least modeled direct sun.'
     : alternatives.length > 0 ? 'Exposure trade-offs found.'
-      : 'The sampled weights found no route with better exposure.';
+      : mode === 'shade' ? 'A route with less modeled direct sun exists. The sampled weights missed it.'
+        : 'The sampled weights found no route with more modeled direct sun.';
   return {
     status: 'ok', mode, start: snapResult(network, start), end: snapResult(network, end),
     shortest, alternatives, shortestAlreadyBestExposure, message,
+    warnings: routeWarnings(snapshot, start, end, !shortestAlreadyBestExposure),
   };
 }

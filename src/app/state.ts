@@ -1,4 +1,5 @@
 import type { ExposurePiece, MetricBounds, Point, SunPosition } from '../core/index.ts';
+import { SOLAR_DATE_MESSAGE } from '../core/index.ts';
 
 export type Endpoint = { readonly kind: 'corner'; readonly id: string }
   | { readonly kind: 'map'; readonly point: Point };
@@ -60,10 +61,12 @@ export interface AppRoute {
 export interface Comparison {
   readonly shortest: AppRoute;
   readonly alternatives: readonly AppRoute[];
+  readonly warnings: readonly string[];
 }
 
 export const unsupportedMessages = {
   date: 'Enter a valid calendar date.',
+  'solar-date-range': SOLAR_DATE_MESSAGE,
   time: 'Choose a New York time from 06:00 to 20:00 in 15-minute steps.',
   'local-time': 'This time is unavailable on that date in New York. Choose a different time or date.',
   'start-invalid': 'Choose a starting street corner or a valid position on the map.',
@@ -86,8 +89,8 @@ export const noFindingMessages = {
   disconnected: 'There is no walking route between these points on the bundled map. Choose a different start or end.',
   night: 'It is night in New York. All routes have zero metres in direct sun.',
   'same-point': 'The start and end snap to the same point. Choose a different start or end.',
-  'shortest-best': 'The shortest route already has the least direct sun.',
-  'no-sampled-alternative': 'This comparison found no sampled route with less direct sun. Try another time or pair of corners.',
+  'shortest-best': 'The shortest route already has the least modeled direct sun.',
+  'no-sampled-alternative': 'A route with less modeled direct sun exists. The sampled weights missed it.',
 } as const;
 
 export const progressMessages = {

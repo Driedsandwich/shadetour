@@ -127,10 +127,19 @@ export function walkAllowed(tags: WalkWay['tags']): boolean {
 }
 
 export function osmHeight(tags: WalkWay['tags']): Pick<Building, 'heightM' | 'heightSource'> {
-  const height = tags.height?.trim();
-  const metric = /^(\d+(?:\.\d+)?)\s*(?:m|metres?|meters?)?$/i.exec(height ?? '');
-  const imperial = /^(\d+(?:\.\d+)?)\s*(?:ft|feet|')\s*(?:(\d+(?:\.\d+)?)\s*(?:in|"))?$/i.exec(height ?? '');
-  const metres = metric ? Number(metric[1]) : imperial ? Number(imperial[1]) * 0.3048 + Number(imperial[2] ?? 0) * 0.0254 : 0;
+  const height = tags.height?.trim().toLowerCase() ?? '';
+  const metric = /^(\d+(?:\.\d+)?|\.\d+)\s*(m|metres?|meters?|cm|mm)?$/.exec(height);
+  const feet = /^(\d+(?:\.\d+)?|\.\d+)\s*(?:ft|feet|foot|['′])\s*(?:(\d+(?:\.\d+)?|\.\d+)\s*(?:in|inch(?:es)?|["″]))?$/.exec(height);
+  const inches = /^(\d+(?:\.\d+)?|\.\d+)\s*(?:in|inch(?:es)?|["″])$/.exec(height);
+  let metres = 0;
+  if (metric) {
+    const unit = metric[2];
+    metres = Number(metric[1]) / (unit === 'cm' ? 100 : unit === 'mm' ? 1000 : 1);
+  } else if (feet) {
+    metres = Number(feet[1]) * 0.3048 + Number(feet[2] ?? 0) * 0.0254;
+  } else if (inches) {
+    metres = Number(inches[1]) * 0.0254;
+  }
   if (Number.isFinite(metres) && metres > 0) return { heightM: metres, heightSource: 'height' };
   const levels = tags['building:levels']?.trim() ?? '';
   const estimate = /^\d+(?:\.\d+)?$/.test(levels) ? Number(levels) * 3.2 : 0;

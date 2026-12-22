@@ -3,6 +3,7 @@ import { cpus } from 'node:os';
 import { performance } from 'node:perf_hooks';
 import { buildNetwork, buildingHeightStats, compareRoutes, exposureAt, loadArea } from '../src/core/index.ts';
 import type { GeoPoint, Network } from '../src/core/index.ts';
+import { selectWithinDetour } from './evaluation-selection.ts';
 
 const seed = 20260721;
 const pairCount = 200;
@@ -83,10 +84,7 @@ const results = instants.map((instant, i) => {
       continue;
     }
     const { shortest, alternatives } = comparison;
-    let selected = shortest;
-    for (const route of alternatives) {
-      if (route.lengthM <= shortest.lengthM * (1 + maxExtraFraction) && route.sunM < selected.sunM - 1e-8) selected = route;
-    }
+    const selected = selectWithinDetour(shortest, alternatives, maxExtraFraction);
     const saving = shortest.sunM - selected.sunM;
     if (saving <= 1e-8) noGain++;
     avoided.push(saving);

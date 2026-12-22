@@ -81,7 +81,7 @@ describe('routing', () => {
     const day = ok(compareRoutes(exposureForSun(graph, daylight), from, to));
     expect(day.alternatives).toEqual([]);
     expect(day.shortestAlreadyBestExposure).toBe(true);
-    expect(day.message).toBe('The shortest route is already the shadiest.');
+    expect(day.message).toBe('The shortest route already has the least modeled direct sun.');
     const night = ok(compareRoutes(exposureForSun(graph, { ...daylight, altitude: -2 }), from, to));
     expect(night.alternatives).toEqual([]);
     expect(night.shortest.sunM).toBe(0);

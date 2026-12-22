@@ -4,6 +4,8 @@ import { distance, lerp, projectionFor } from './geo.ts';
 import type { Point, Projection } from './geo.ts';
 import type { Caster, MetricBounds } from './shadows.ts';
 
+const coveredValues = new Set(['yes', 'arcade', 'colonnade', 'booth']);
+
 export type Side = 'left' | 'right' | 'mapped' | 'centre' | 'junction';
 export type Direction = 'both' | 'forward' | 'reverse';
 
@@ -117,7 +119,8 @@ export function buildNetwork(area: Area): Network {
     const p = start === 0 ? a : lerp(a, b, start);
     const q = end === 1 ? b : lerp(a, b, end);
     const lengthM = distance(p, q);
-    if (lengthM < 1e-6) return;
+    // Coincident consecutive nodes can still link different ways at either end.
+    if (lengthM === 0 && aKey === bKey) return;
     const clipKey = 'clip:' + edges.length;
     const from = nodeIndex(start === 0 ? aKey : clipKey + ':a', p);
     const to = nodeIndex(end === 1 ? bKey : clipKey + ':b', q);
@@ -132,7 +135,7 @@ export function buildNetwork(area: Area): Network {
     const oneway = way.tags['oneway:foot'];
     const direction = oneway === '-1' ? 'reverse'
       : oneway === 'yes' || oneway === '1' || oneway === 'true' ? 'forward' : 'both';
-    const covered = way.tags.covered === 'yes' || (way.tags.tunnel !== undefined && way.tags.tunnel !== 'no');
+    const covered = coveredValues.has(way.tags.covered) || (way.tags.tunnel !== undefined && way.tags.tunnel !== 'no');
     for (const side of sides) {
       const modeled = side === 'left' || side === 'right';
       const points = modeled ? centre.map((_, i) => offset(centre, i, side)) : centre;

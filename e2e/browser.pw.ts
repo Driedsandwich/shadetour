@@ -67,7 +67,7 @@ test('opens the computed example under a subfolder and remains functional with z
   };
   await chooseWithKeyboard(start, '4625652083', ['Home', 'ArrowDown']);
   await expect(start).toHaveValue('4625652083');
-  await expect(status).toContainText('It is night in New York');
+  await expect(status).toContainText('snap to the same point');
   const end = page.getByLabel('End corner');
   await chooseWithKeyboard(end, '42437644', ['ArrowDown']);
   await expect(end).toHaveValue('42437644');
@@ -136,4 +136,28 @@ test('updates the visible shadow overlay at all 57 New York time steps', async (
     [local, utc, shadow.toFixed(2), worker.toFixed(2), update.toFixed(2)].join(','));
   await writeFile(path, [header, ...values].join('\n') + '\n');
   await testInfo.attach('time-steps', { path, contentType: 'text/csv' });
+});
+
+test('shows the low-sun caveat with the route numbers', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('slider', { name: 'Time in New York' }).fill('360');
+  await expect(page.locator('#utc')).toContainText('2026-07-21T10:00:00.000Z');
+  await expect(page.getByText(/Low sun\./)).toBeVisible();
+});
+
+test('reports endpoints that snap to the same point even at night', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Load winter evening example' }).click();
+  await expect(page.locator('#utc')).toContainText('2026-01-21T23:00:00.000Z');
+  await page.getByLabel('End corner').selectOption(await page.getByLabel('Start corner').inputValue());
+  await expect(page.locator('#status')).toContainText('snap to the same point');
+  await expect(page.getByRole('row', { name: /^Shortest route/ }).getByRole('cell').nth(0)).toHaveText('0.0');
+});
+
+test('refuses dates beyond the solar model in the browser', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByRole('row', { name: /^Shortest route/ })).toBeVisible();
+  await page.getByLabel('Date in New York').fill('9999-07-21');
+  await expect(page.locator('#status')).toHaveText(/through 3000/);
+  await expect(page.getByRole('row', { name: /^Shortest route/ })).toBeHidden();
 });

@@ -45,7 +45,7 @@ export function exposureForSun(network: Network, solar: SunPosition): ExposureSn
       if (inSun) sunM += endM - startM;
       pieces.push({ startM, endM, inSun });
     }
-    return { pieces, sunM, sunFraction: sunM / edge.lengthM };
+    return { pieces, sunM, sunFraction: edge.lengthM === 0 ? 0 : sunM / edge.lengthM };
   });
   return { network, solar, daylight: index.daylight, edges };
 }

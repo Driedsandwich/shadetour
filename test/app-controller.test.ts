@@ -19,7 +19,7 @@ const scene: Scene = {
 const route: AppRoute = { lengthM: 50, minutes: 50 / 78, sunM: 50, geometry: [],
   pieces: [{ startM: 0, endM: 50, inSun: true }] };
 const outcome = { status: 'result', message: 'Found routes with less direct sun.',
-  comparison: { shortest: route, alternatives: [] } } as const;
+  comparison: { shortest: route, alternatives: [], warnings: ['Modeled direct sun.'] } } as const;
 
 class FakeWorker implements AppWorker {
   onmessage: AppWorker['onmessage'] = null;

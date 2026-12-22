@@ -3,6 +3,13 @@ import { clamp, radians, validPoint } from './geo.ts';
 /** Geometric solar centre, in degrees. Azimuth increases clockwise from true north. */
 export interface SunPosition { readonly azimuth: number; readonly altitude: number }
 
+export const SOLAR_DATE_MESSAGE = 'Choose a UTC date in years 0001 through 3000 for the solar model.';
+
+export function solarDateSupported(utc: Date): boolean {
+  const year = utc.getUTCFullYear();
+  return year >= 1 && year <= 3000;
+}
+
 const cycle = (degrees: number): number => ((degrees % 360) + 360) % 360;
 
 /**
@@ -15,6 +22,7 @@ export function sun(lat: number, lon: number, utc: Date): SunPosition {
   if (!validPoint({ lat, lon }) || !Number.isFinite(milliseconds)) {
     throw new RangeError('Expected a valid coordinate and UTC instant.');
   }
+  if (!solarDateSupported(utc)) throw new RangeError(SOLAR_DATE_MESSAGE);
 
   const julianDay = milliseconds / 86400000 + 2440587.5;
   const t = (julianDay - 2451545) / 36525;

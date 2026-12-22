@@ -9,3 +9,11 @@
 - Endpoints snap to the nearest qualifying graph edge within 50 m by default. Snap offsets are excluded from length, time, and exposure. Snap selection can lead to a disconnected component. Distances and minutes use the planar graph and a constant 1.3 m/s with no waiting.
 - Alternatives are undominated among routes found at the chosen weights. Discrete weights and a weighted sum can miss other trade-offs, including a better route under a fixed detour cap. The separate minimum-sun diagnostic in shade mode tests whether any modeled route improves on the shortest route's sun metres.
 - The July evaluation uses the same 200 seeded pairs at each time and samples vertices in the largest weakly connected component. It measures model output on these pairs and the bundled map snapshot.
+
+## Browser inputs and timing
+
+- Named corners require at least two distinct named ways to share a node in the bundled extract. Repeat labels represent one selectable point per named junction. Use the map for other points inside the extract.
+- The browser uses New York civil time, with the browser's time-zone database providing the offset on the selected date. The selectable times are 06:00 to 20:00 in 15-minute steps.
+- The shadow overlay is the union of footprint and swept-side polygons inside the map bounds. Near the horizon a footprint can cast a shadow across much of the map. The overlay is empty at night. The app updates shadows for the selected instant even before both route endpoints are chosen.
+- Browser timing has separate measurements for shadow polygon generation and total worker calculation. Shadow timing is reused with the same date and time. The total excludes worker messaging and drawing. The dispatch-to-DOM measurement in [RESULT.md](RESULT.md) includes messaging and the SVG update up to DOM commit.
+- The initial page needs a static HTTP server and a browser with Web Workers and New York time-zone data. Loading or reloading that page requires access to the initial files. For a deployment with a Content Security Policy, allow blob workers.

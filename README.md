@@ -1,6 +1,24 @@
 # Walking Shade
 
-Walking Shade compares pedestrian routes by length, estimated walking time, and metres in direct sun. The TypeScript engine and CLI run offline against a bundled Midtown Manhattan street and building extract. There are no runtime packages, credentials, paid services, or telemetry.
+Walking Shade compares pedestrian routes by length, estimated walking time, and metres in direct sun. The browser app, TypeScript engine, and CLI use a bundled Midtown Manhattan street and building extract. There are no runtime packages, credentials, paid services, or telemetry.
+
+## Browser app
+
+With Node 22, run these commands to build and preview the production site.
+
+```sh
+npm ci
+npm run build
+npm run preview
+```
+
+Publish the entire build output to a static server. The default Vite output directory is `dist`. The page works in a sub-folder and needs its HTML and JavaScript on initial load. Route changes, shadows, examples, and the licence work without a connection after that. Use `npm run dev` for local development.
+
+The page opens with a computed summer example. Choose endpoints with the street-corner lists or use **Set on map** and click a map position. Change the date or move the time slider with the arrow keys to recalculate. Time is shown in New York local time from 06:00 through 20:00 in 15-minute steps. **Show building shadows** displays the current shadow polygons. The route table compares distance, estimated walking minutes, and direct-sun metres.
+
+The reference page uses a framework-free controller. Create it with a Web Worker factory and dispatch `initialize` to prepare the map and load the first example. `getState()` returns the current JSON-serialisable snapshot. `subscribe(listener)` emits that snapshot immediately and returns an unsubscribe function. `dispatch(action)` accepts the typed actions. The snapshot exposes the map, corners, examples, selected inputs, calculation status, time, shadow polygons, and any route comparison. Route pieces are contiguous metre offsets in travel order. Map points use local east and north metres.
+
+The corner list uses names joined to existing OpenStreetMap way IDs. Corners are shared in-bounds nodes of ways with two or more distinct names. For repeated labels, the lowest node ID in text order supplies the point. The first example uses the first routable, nonzero pair in alphabetical order at noon on July 21, 2026. Pair selection looks at connectivity and length before evaluating direct sun. [Result and verification](RESULT.md)
 
 ## Run with Node 22
 
@@ -54,6 +72,9 @@ npm ci
 npm run typecheck
 npm test
 npm run --silent evaluate
+npm run build
+npx playwright install --with-deps --only-shell chromium
+npm run test:browser
 ```
 
 See [LIMITS.md](LIMITS.md) for modeling assumptions and [RESULT.md](RESULT.md) for the measured July comparison and verification.

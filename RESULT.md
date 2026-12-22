@@ -1,6 +1,6 @@
 # Result
 
-The offline TypeScript engine and JSON CLI are complete. The bundled Midtown Manhattan extract covers 40.7480° to 40.7588° N and 73.9925° to 73.9783° W, about 1.2 × 1.2 km. It was fetched at 2026-12-22 03:07:56 UTC from an OpenStreetMap snapshot dated 2026-12-22 03:06:44 UTC. The first public Overpass request returned a server-side error document. The second supplied the full extract. The data was trimmed once and is available under the [Open Database License 1.0](data/ODbL-1.0.txt). © OpenStreetMap contributors, ODbL.
+The offline TypeScript engine and JSON CLI are complete, and the unstyled browser app uses the same engine. The bundled Midtown Manhattan extract covers 40.7480° to 40.7588° N and 73.9925° to 73.9783° W, about 1.2 × 1.2 km. It was fetched at 2026-12-22 03:07:56 UTC from an OpenStreetMap snapshot dated 2026-12-22 03:06:44 UTC. The first public Overpass request returned a server-side error document. The second supplied the full extract. The data was trimmed once and is available under the [Open Database License 1.0](data/ODbL-1.0.txt). © OpenStreetMap contributors, ODbL.
 
 | Building height provenance | Count |
 | --- | ---: |
@@ -30,30 +30,56 @@ Each timed run recalculated the shadow index and every edge's exposure, snapped 
 
 | Median | 95th percentile | Maximum | Under 300 ms |
 | ---: | ---: | ---: | ---: |
-| 8.1 ms | 17.7 ms | 30.0 ms | 80 / 80 |
+| 12.1 ms | 23.8 ms | 31.2 ms | 80 / 80 |
 
 A separate laptop benchmark remains unverified. The timings above are from the available test machine.
+
+## Browser example and source data
+
+The browser joins 245 named OpenStreetMap ways retrieved on December 22, 2026, to the existing way IDs. The join leaves the geometry, routing tags, and core extract intact. In-bounds shared nodes with distinct street names yield 86 selectable labels after keeping the lowest node ID in text order for each repeated label.
+
+The default pair is the first pair in label order that produces a connected, nonzero shortest route. Corner labels are ordered by text. Starting at each label in turn, the rule tries the later labels in order. The pair is selected by connectivity and nonzero distance before any comparison of sunlight. The fixed summer date and time are July 21, 2026 at 12:00 in New York. The second example reverses that pair at 18:00 on January 21, 2026.
+
+The default run went from 41st Street & 5th Avenue to 5th Avenue & East 34th Street & West 34th Street. The shortest route measured **559.5 m**, **7.2 min**, and **159.4 m in direct sun**. The sampled routes found no shadier alternative. The winter example reported night and zero direct-sun metres.
+
+## Browser time steps
+
+Headless Chromium 161 ran through all 57 time steps from 06:00 through 20:00 on the summer example date with the building shadow overlay visible. Each step ran from committed slider input through the updated SVG and result state. The 95th percentile uses the nearest rank.
+
+| Measured work | Median | 95th percentile | Maximum |
+| --- | ---: | ---: | ---: |
+| Generate building shadow polygons in the worker | 0.30 ms | 1.00 ms | 2.30 ms |
+| Complete worker calculation | 6.30 ms | 17.20 ms | 19.40 ms |
+| Input dispatch through DOM update | 28.50 ms | 37.80 ms | 45.50 ms |
+
+The worker total includes building shadows, street exposure, and the route comparison. Dispatch through DOM update includes worker messaging and the SVG update. Screen paint is outside the measurement. Playwright attaches the 57 individual measurements as `time-steps.csv`.
 
 ## Verification
 
 Commands run with Node 22.24.0 and npm 11.20.0.
 
 ```sh
-node --version
-npm --version
 npm ci
 npm run typecheck
 npm test
+npm run build
+npm run test:browser
 npm run --silent shade -- stats --json
 npm run --silent evaluate
-node --input-type=module -e 'import { build } from "vite"; await build({ configFile: false, build: { write: false, lib: { entry: "src/core/index.ts", formats: ["es"] } } })'
+npm audit
 ```
 
-- `npm ci` succeeded. npm emitted an informational warning about the esbuild development dependency's install script.
-- Strict typecheck passed with zero diagnostics.
-- Vitest passed **21 tests in 3 files**, with **0 failures and 0 skips**. Tests cover negative controls, CLI exit codes, separate sidewalk exposure, an independent ray test on the bundled extract at three instants, and exhaustive route checks on a small graph.
-- The geometric solar altitude and azimuth matched the worked example in the **NREL Solar Position Algorithm report TP-560-34302, Table A5.1** within 0.01° each. The reference geometric altitude was derived from the published topocentric declination and local hour angle.
-- The CLI statistics command returned the coverage above. Regenerating the trimmed extract from the saved response produced identical bytes.
-- Vite 7.3.8 bundled the public core entry in memory as an ES module.
+| Checks | Pass | Fail | Skip |
+| --- | ---: | ---: | ---: |
+| Existing unit and CLI tests | 21 | 0 | 0 |
+| Browser-layer unit tests | 42 | 0 | 0 |
+| Playwright production tests | 2 | 0 | 0 |
+| Seeded July route comparisons | 800 | 0 | 0 |
 
-No core feature remains unfinished. [LIMITS.md](LIMITS.md) describes the model and coverage limits.
+- Strict TypeScript checking returned zero diagnostics. CI installs the dependencies, checks types, runs unit tests, builds the production site, and runs the browser tests.
+- The sub-folder smoke test recorded two initial HTTP requests for the HTML and JavaScript. Subsequent example loads, keyboard and map changes, time changes, worker replacement, and the licence produced zero HTTP requests and zero WebSocket connections. The test blocked network access during those actions.
+- Vite produced a single 830.63 kB JavaScript asset, 164.29 kB gzipped, and emitted its chunk-size warning. The bundled map and inline worker account for most of the payload.
+- The CLI statistics and the July evaluation reproduced the existing graph and route results. The original reference check matched both geometric solar angles within 0.01° against the published worked example, and the original extract regeneration produced identical bytes.
+- The dependency audit reported zero known vulnerabilities. The install emitted an informational warning about the esbuild development dependency's install script.
+
+The reference page is unstyled for the later visual design. Browser verification covered headless Chromium. Firefox and Safari remain unverified. [Model and coverage limits](LIMITS.md)

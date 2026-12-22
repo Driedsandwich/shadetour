@@ -1,15 +1,16 @@
 import { readFile } from 'node:fs/promises';
-import { buildNetwork, buildingHeightStats, compareRoutes, exposureAt, loadArea, parseUtc, solarDateSupported, SOLAR_DATE_MESSAGE } from './core/index.ts';
+import { buildNetwork, buildingHeightStats, compareRoutes, exposureAt, buildingHeightDescription, loadArea, parseInstant, solarDateSupported, solarDescription, SOLAR_DATE_MESSAGE } from './core/index.ts';
 import type { GeoPoint, RouteMode } from './core/index.ts';
 import { validPoint } from './core/geo.ts';
 
 const usage = [
   'shade stats [--area FILE] [--json]',
-  'shade route --from LAT,LON --to LAT,LON --utc YYYY-MM-DDTHH:mm:ssZ',
+  'shade route --from LAT,LON --to LAT,LON --utc ISO_INSTANT',
   '            [--mode shade|winter] [--area FILE] [--json]',
 ];
 const args = process.argv.slice(2);
 const json = args.includes('--json');
+while (args[0] === '--json') args.shift();
 
 function output(value: unknown, human: string): void {
   console.log(json ? JSON.stringify(value) : human);
@@ -52,16 +53,20 @@ async function main(): Promise<void> {
   const flags = new Map<string, string>();
   try {
     for (let i = 1; i < args.length; i++) {
-      const flag = args[i];
-      if (flag === '--json') continue;
-      const value = args[++i];
-      if (!known.includes(flag) || !value || value.startsWith('--') || flags.has(flag)) throw new Error('Invalid or duplicate option.');
+      const arg = args[i];
+      if (arg === '--json') continue;
+      const separator = arg.indexOf('=');
+      const flag = separator < 0 ? arg : arg.slice(0, separator);
+      const value = separator < 0 ? args[++i] : arg.slice(separator + 1);
+      if (!known.includes(flag) || !value || (separator < 0 && value.startsWith('--')) || flags.has(flag)) {
+        throw new Error('Invalid or duplicate option.');
+      }
       flags.set(flag, value);
     }
     if (command === 'route') {
       from = coordinate(flags.get('--from'));
       to = coordinate(flags.get('--to'));
-      instant = parseUtc(flags.get('--utc') ?? '');
+      instant = parseInstant(flags.get('--utc') ?? '');
       if (!solarDateSupported(instant)) throw new RangeError(SOLAR_DATE_MESSAGE);
       const requested = flags.get('--mode') ?? 'shade';
       if (requested !== 'shade' && requested !== 'winter') throw new Error('Mode must be shade or winter.');
@@ -74,32 +79,48 @@ async function main(): Promise<void> {
 
   try {
     const input = flags.get('--area') ?? new URL('../data/area.json', import.meta.url);
-    const area = loadArea(JSON.parse(await readFile(input, 'utf8')));
-    const { source, label, attribution, bbox, fetchedAt } = area;
-    const metadata = { source, label, attribution, bbox, fetchedAt, buildings: buildingHeightStats(area) };
+    let contents: string;
+    try {
+      contents = await readFile(input, 'utf8');
+    } catch (error) {
+      throw new Error((error as NodeJS.ErrnoException).code === 'ENOENT' ? 'Area file not found.' : 'The area file could not be read.');
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(contents);
+    } catch {
+      throw new Error('The area file is not JSON.');
+    }
+    const area = loadArea(parsed);
+    const { source, label, attribution, bbox, fetchedAt, osmBaseAt, timeZone } = area;
+    const metadata = { source, label, attribution, bbox, fetchedAt, osmBaseAt, timeZone: timeZone ?? null };
+    const buildings = buildingHeightStats(area);
     if (!from || !to || !instant) {
-      const coverage = metadata.buildings.explicitShare;
-      output({ status: 'ok', ...metadata }, [
+      const coverage = buildings.explicitShare;
+      output({ status: 'ok', ...metadata, buildings }, [
         label, attribution,
-        coverage === null ? 'No buildings.' : `${metadata.buildings.height}/${metadata.buildings.total} buildings with explicit heights (${(coverage * 100).toFixed(1)}%).`,
-        `${metadata.buildings.levels} estimated from levels. ${metadata.buildings.unknown} unknown.`,
+        coverage === null ? 'No buildings.' : `${buildings.height}/${buildings.total} buildings with explicit heights (${(coverage * 100).toFixed(1)}%).`,
+        `${buildings.levels} estimated from levels. ${buildingHeightDescription(buildings)}`,
       ].join('\n'));
       return;
     }
 
     const snapshot = exposureAt(buildNetwork(area), instant);
     const result = compareRoutes(snapshot, from, to, { mode });
-    const value = { ...metadata, utc: instant.toISOString(), solar: snapshot.solar, daylight: snapshot.daylight, ...result };
-    if (result.status === 'no-route') {
-      output(value, `No route (${result.reason}).`);
+    const value = { ...metadata, ...result };
+    const context = [solarDescription(result), buildingHeightDescription(result.buildings)];
+    if (result.status !== 'ok') {
+      output(value, [result.message, ...context].join('\n'));
       process.exitCode = 3;
       return;
     }
     const lines = [result.shortest, ...result.alternatives].map((route) =>
-      `k=${route.k}  ${route.lengthM.toFixed(1)} m  ${route.minutes.toFixed(1)} min  ${route.sunM.toFixed(1)} m in sun`);
-    output(value, [result.message, ...lines, ...result.warnings, attribution].join('\n'));
-  } catch {
-    failure(1, 'data', 'The area could not be loaded or processed.');
+      `k=${route.k}  ${route.lengthM.toFixed(1)} m  ${route.minutes.toFixed(1)} min  ${route.sunM.toFixed(1)} m in sun`
+      + `  ${route.centrelineM.toFixed(1)} m on street centrelines`
+      + `  ${route.insideFootprintM.toFixed(1)} m inside footprints (${route.unverifiedFootprintM.toFixed(1)} m with unverified cover)`);
+    output(value, [result.message, ...context, ...lines, ...result.warnings, attribution].join('\n'));
+  } catch (error) {
+    failure(1, 'data', error instanceof Error ? error.message : 'The area could not be loaded or processed.');
   }
 }
 

@@ -1,7 +1,8 @@
 import { geo } from '../core/area.ts';
 import { inBbox } from '../core/geo.ts';
-import { compareRoutes, exposureForSun } from '../core/index.ts';
+import { exposureForSun } from '../core/index.ts';
 import type { Network, Point } from '../core/index.ts';
+import { walkingDistance } from '../core/route.ts';
 import { orientPolygon } from './shadow-polygons.ts';
 import type { Catalogue, Corner, Endpoint, MapData } from './state.ts';
 
@@ -28,20 +29,21 @@ export function namedCorners(network: Network, wayNames: Readonly<Record<string,
   return corners.filter(({ label }, index) => label !== corners[index - 1]?.label);
 }
 
-function examplePair(network: Network, corners: readonly Corner[]): [Corner, Corner] {
+function examplePair(network: Network, corners: readonly Corner[]): [Corner, Corner] | undefined {
   const snapshot = exposureForSun(network, { altitude: -1, azimuth: 0 });
   for (const [index, start] of corners.entries()) {
     for (const end of corners.slice(index + 1)) {
-      const comparison = compareRoutes(snapshot, network.projection.unproject(start.point),
-        network.projection.unproject(end.point), { weights: [0] });
-      if (comparison.status === 'ok' && comparison.shortest.lengthM > 0) return [start, end];
+      const length = walkingDistance(snapshot, network.projection.unproject(start.point), network.projection.unproject(end.point));
+      if (length !== null && length > 0) return [start, end];
     }
   }
-  throw new Error('The bundled network has no connected named corners.');
+  return undefined;
 }
 
 function examplesFor(network: Network, corners: readonly Corner[]): Catalogue['examples'] {
-  const [start, end] = examplePair(network, corners);
+  const pair = examplePair(network, corners);
+  if (!pair) return [];
+  const [start, end] = pair;
   const endpoint = (corner: Corner): Endpoint => ({ kind: 'corner', id: corner.id });
   return [
     { id: 'summer', label: 'Summer noon', input: {
@@ -58,6 +60,7 @@ function mapFor(network: Network): MapData {
   const points = new Map(area.nodes.map(({ id, point }) => [id, projection.project(geo(point))]));
   return {
     label: area.label,
+    heightCoverage: network.buildings,
     bounds,
     streets: area.ways.map(({ nodes }) => nodes.map((id) => points.get(id)!)),
     buildings: area.buildings.flatMap(({ polygons }) => polygons.map(({ outer, holes }) =>

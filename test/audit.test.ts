@@ -5,7 +5,7 @@ import { buildNetwork, buildShadowIndex, compareRoutes, exposureForSun } from '.
 import type { ExposureSnapshot, WalkingRoute } from '../src/core/index.ts';
 import { orientPolygon, shadowPolygons } from '../src/app/shadow-polygons.ts';
 import { selectWithinDetour } from '../scripts/evaluation-selection.ts';
-import { area, boxRing, building, coordinate, daylight, way } from './fixtures.ts';
+import { area, boxRing, building, coordinate, daylight, noRoute, way } from './fixtures.ts';
 
 function comparison(...args: Parameters<typeof compareRoutes>) {
   const result = compareRoutes(...args);
@@ -62,7 +62,7 @@ it('includes a point lying exactly on the maximum snap distance', () => {
   const end = coordinate([40, 0]);
   expect(comparison(snapshot, start, end, { maxSnapM }).start.offsetM).toBe(maxSnapM);
   expect(compareRoutes(snapshot, start, end, { maxSnapM: maxSnapM - 0.001 }))
-    .toEqual({ status: 'no-route', reason: 'start-unmatched' });
+    .toEqual(noRoute(snapshot, 'start-unmatched'));
 });
 
 it.each(['arcade', 'colonnade', 'booth'])('counts covered=%s as cover in the ground-level model', (covered) => {
@@ -153,7 +153,7 @@ it('warns in human CLI output at low sun', () => {
 
 it('includes an exactly capped detour with rounding noise and rejects a genuinely over-cap route', () => {
   const route = (lengthM: number, sunM: number): WalkingRoute => ({
-    lengthM, sunM, k: 0, minutes: lengthM / 78, geometry: [], legs: [],
+    lengthM, sunM, k: 0, minutes: lengthM / 78, centrelineM: 0, insideFootprintM: 0, unverifiedFootprintM: 0, geometry: [], legs: [],
   });
   const shortest = route(100, 100);
   const inside = route(109.99, 90);

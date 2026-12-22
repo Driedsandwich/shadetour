@@ -111,7 +111,7 @@ for (const element of input.elements) {
 }
 
 const area = loadArea({
-  version: 1, source: 'openstreetmap', label: 'Midtown Manhattan, New York', fetchedAt,
+  version: 1, source: 'openstreetmap', label: 'Midtown Manhattan, New York', timeZone: 'America/New_York', fetchedAt,
   osmBaseAt: input.osm3s.timestamp_osm_base, bbox: box, attribution: '© OpenStreetMap contributors, ODbL',
   buildings, nodes: [...nodes.values()], ways,
 });

@@ -1,5 +1,5 @@
 import { sunInSlice } from './exposure.ts';
-import type { ExposureSnapshot } from './exposure.ts';
+import type { ExposureSnapshot, SolarContext } from './exposure.ts';
 import { clamp, distance, inBbox, lerp, validPoint } from './geo.ts';
 import type { GeoPoint, Point } from './geo.ts';
 import type { Edge, Network, Side } from './graph.ts';
@@ -34,6 +34,9 @@ export interface RouteLeg {
   readonly toM: number;
   readonly lengthM: number;
   readonly sunM: number;
+  readonly centrelineM: number;
+  readonly insideFootprintM: number;
+  readonly unverifiedFootprintM: number;
 }
 
 export interface WalkingRoute {
@@ -41,12 +44,30 @@ export interface WalkingRoute {
   readonly lengthM: number;
   readonly minutes: number;
   readonly sunM: number;
+  readonly centrelineM: number;
+  readonly insideFootprintM: number;
+  readonly unverifiedFootprintM: number;
   readonly geometry: readonly GeoPoint[];
   readonly legs: readonly RouteLeg[];
 }
 
-export type RouteComparison =
-  | { readonly status: 'no-route'; readonly reason: 'start-outside' | 'end-outside' | 'start-unmatched' | 'end-unmatched' | 'disconnected' }
+const noRouteMessages = {
+  'start-outside': 'The start is outside the map area.',
+  'end-outside': 'The end is outside the map area.',
+  'start-unmatched': 'No walkable edge is within snap distance of the start.',
+  'end-unmatched': 'No walkable edge is within snap distance of the end.',
+  disconnected: 'There is no walking route between these points on the map.',
+} as const;
+export const NO_KNOWN_HEIGHTS = 'Cannot compare direct sun because the map has no usable heights.';
+
+interface ComparisonContext extends SolarContext {
+  readonly buildings: Network['buildings'];
+  readonly daylight: ExposureSnapshot['daylight'];
+  readonly message: string;
+}
+export type RouteComparison = ComparisonContext & (
+  | { readonly status: 'no-route'; readonly reason: keyof typeof noRouteMessages }
+  | { readonly status: 'no-comparison'; readonly reason: 'no-known-heights' }
   | {
     readonly status: 'ok';
     readonly mode: RouteMode;
@@ -57,9 +78,8 @@ export type RouteComparison =
     readonly alternatives: readonly WalkingRoute[];
     /** Exact shade-mode result for the modeled graph. Null in winter mode. */
     readonly shortestAlreadyBestExposure: boolean | null;
-    readonly message: string;
     readonly warnings: readonly string[];
-  };
+  });
 
 interface Snap { edge: Edge; point: Point; alongM: number; offsetM: number }
 interface Slice { edge: Edge; fromM: number; toM: number; lengthM: number; sunM: number }
@@ -107,24 +127,35 @@ class MinQueue {
   }
 }
 
-function snap(network: Network, point: GeoPoint, maxSnapM: number): Snap | undefined {
+function snaps(network: Network, point: GeoPoint, maxSnapM: number, nearestOnly = false): Snap[] {
   const target = network.projection.project(point);
-  let best: Snap | undefined;
-  let nearest = Infinity;
+  const candidates: Snap[] = [];
+  let limit = maxSnapM + epsilon;
+  let nearestSquared = Infinity;
   for (const edge of network.edges) {
     if (edge.lengthM === 0) continue;
     const a = network.nodes[edge.from];
     const b = network.nodes[edge.to];
+    if (target.x < Math.min(a.x, b.x) - limit || target.x > Math.max(a.x, b.x) + limit
+      || target.y < Math.min(a.y, b.y) - limit || target.y > Math.max(a.y, b.y) + limit) continue;
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const t = clamp(((target.x - a.x) * dx + (target.y - a.y) * dy) / (dx * dx + dy * dy), 0, 1);
     const p = t === 1 ? b : lerp(a, b, t);
     const squared = (p.x - target.x) ** 2 + (p.y - target.y) ** 2;
-    if (squared >= nearest) continue;
-    nearest = squared;
-    best = { edge, point: p, alongM: t * edge.lengthM, offsetM: Math.sqrt(squared) };
+    const offsetM = Math.sqrt(squared);
+    if (offsetM > limit) continue;
+    const candidate = { edge, point: p, alongM: t * edge.lengthM, offsetM };
+    if (nearestOnly) {
+      if (squared >= nearestSquared) continue;
+      candidates[0] = candidate;
+      nearestSquared = squared;
+      limit = offsetM + epsilon;
+    } else {
+      candidates.push(candidate);
+    }
   }
-  return best && best.offsetM <= maxSnapM + epsilon ? best : undefined;
+  return candidates;
 }
 
 function slice(snapshot: ExposureSnapshot, edge: Edge, fromM: number, toM: number): Slice {
@@ -135,7 +166,57 @@ function slice(snapshot: ExposureSnapshot, edge: Edge, fromM: number, toM: numbe
 }
 
 function allowed(edge: Edge, fromM: number, toM: number): boolean {
-  return fromM === toM || (toM > fromM ? edge.direction !== 'reverse' : edge.direction !== 'forward');
+  return Math.abs(toM - fromM) <= epsilon || (toM > fromM ? edge.direction !== 'reverse' : edge.direction !== 'forward');
+}
+
+function snapEnds(snap: Snap, departure: boolean) {
+  const { edge, alongM } = snap;
+  return [{ node: edge.from, at: 0 }, { node: edge.to, at: edge.lengthM }]
+    .filter(({ at }) => departure ? allowed(edge, alongM, at) : allowed(edge, at, alongM));
+}
+
+function directWalk(start: Snap, end: Snap): boolean {
+  return start.edge === end.edge && allowed(start.edge, start.alongM, end.alongM);
+}
+
+function connectedSnaps(network: Network, from: GeoPoint, to: GeoPoint, maxSnapM: number): [Snap, Snap] | undefined {
+  const starts = snaps(network, from, maxSnapM).sort((a, b) => a.offsetM - b.offsetM);
+  const ends = snaps(network, to, maxSnapM).sort((a, b) => a.offsetM - b.offsetM);
+  const incoming: number[][] = network.nodes.map(() => []);
+  for (const [from, arcs] of network.outgoing.entries()) {
+    for (const { to } of arcs) incoming[to].push(from);
+  }
+
+  // In offset order, mark every vertex that can reach each end. The first
+  // assignment at a vertex is its nearest reachable end, including one-ways.
+  const reachable: (Snap | undefined)[] = new Array(network.nodes.length);
+  for (const end of ends) {
+    const queue: number[] = [];
+    const visit = (node: number) => {
+      if (reachable[node]) return;
+      reachable[node] = end;
+      queue.push(node);
+    };
+    for (const { node } of snapEnds(end, false)) visit(node);
+    for (let i = 0; i < queue.length; i++) {
+      for (const previous of incoming[queue[i]]) visit(previous);
+    }
+  }
+
+  const endByEdge = new Map(ends.map((end) => [end.edge, end]));
+  let best: [Snap, Snap] | undefined;
+  let offset = Infinity;
+  for (const start of starts) {
+    const candidates = snapEnds(start, true).map(({ node }) => reachable[node]);
+    const sameEdge = endByEdge.get(start.edge);
+    if (sameEdge && directWalk(start, sameEdge)) candidates.push(sameEdge);
+    for (const end of candidates) {
+      if (!end || start.offsetM + end.offsetM >= offset) continue;
+      best = [start, end];
+      offset = start.offsetM + end.offsetM;
+    }
+  }
+  return best;
 }
 
 interface SearchInput {
@@ -208,12 +289,25 @@ function modelRoute(network: Network, start: Snap, label: Label, k: number): Wal
   }
   parts.reverse();
   const geometry = [network.projection.unproject(start.point)];
+  let centrelineM = 0;
+  let insideFootprintM = 0;
+  let unverifiedFootprintM = 0;
   const legs = parts.map(({ edge, fromM, toM, lengthM, sunM }) => {
     const endpoint = lerp(network.nodes[edge.from], network.nodes[edge.to], toM / edge.lengthM);
     geometry.push(network.projection.unproject(endpoint));
-    return { edgeId: edge.id, wayId: edge.wayId, side: edge.side, fromM, toM, lengthM, sunM };
+    const lo = Math.min(fromM, toM);
+    const hi = Math.max(fromM, toM);
+    const inside = edge.footprintIntervals.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(hi, b) - Math.max(lo, a)), 0);
+    const unverified = edge.covered ? 0 : inside;
+    const centreline = edge.centreline ? lengthM : 0;
+    insideFootprintM += inside;
+    unverifiedFootprintM += unverified;
+    centrelineM += centreline;
+    return { edgeId: edge.id, wayId: edge.wayId, side: edge.side, fromM, toM, lengthM, sunM,
+      centrelineM: centreline, insideFootprintM: inside, unverifiedFootprintM: unverified };
   });
-  return { k, lengthM: label.lengthM, minutes: label.lengthM / WALK_METRES_PER_SECOND / 60, sunM: label.sunM, geometry, legs };
+  return { k, lengthM: label.lengthM, minutes: label.lengthM / WALK_METRES_PER_SECOND / 60, sunM: label.sunM,
+    centrelineM, insideFootprintM, unverifiedFootprintM, geometry, legs };
 }
 
 function snapResult(network: Network, point: Snap): SnappedPoint {
@@ -221,12 +315,17 @@ function snapResult(network: Network, point: Snap): SnappedPoint {
     distanceFromEdgeStartM: point.alongM, offsetM: point.offsetM };
 }
 
-function routeWarnings(snapshot: ExposureSnapshot, start: Snap, end: Snap, includeSampling: boolean): string[] {
+function routeWarnings(snapshot: ExposureSnapshot, start: Snap, end: Snap, routes: readonly WalkingRoute[],
+  includeSampling: boolean): string[] {
   const warnings: string[] = [];
   if (snapshot.daylight === 'low-sun') warnings.push(LOW_SUN_WARNING);
   if (Math.max(start.offsetM, end.offsetM) >= 0.05) {
     warnings.push(`Snap offsets of ${start.offsetM.toFixed(1)} m at the start and ${end.offsetM.toFixed(1)} m at the end are excluded from route distance, time and exposure.`);
   }
+  if (routes.some((route) => route.unverifiedFootprintM > epsilon)) {
+    warnings.push('Route metres inside building footprints without full-cover or indoor tags have unverified cover. The model may count those metres as shaded.');
+  }
+  if (snapshot.network.hasPedestrianAreas) warnings.push('Pedestrian area interiors are not modeled. Walking follows their mapped edges.');
   warnings.push('Access inside or under buildings depends on the map. Walking time assumes 1.3 m/s with no waiting.');
   if (snapshot.daylight !== 'night') {
     warnings.push('Direct sun is modeled at one instant using solid building footprints and fully shaded tagged cover. Sampling can miss short gaps and shift shadow edges. The estimate omits building parts and shadows from missing buildings or heights.');
@@ -236,6 +335,38 @@ function routeWarnings(snapshot: ExposureSnapshot, start: Snap, end: Snap, inclu
   }
   if (includeSampling) warnings.push('Alternatives are sampled and can omit the best route within a detour limit.');
   return warnings;
+}
+
+function walkingSearch(snapshot: ExposureSnapshot, from: GeoPoint, to: GeoPoint, maxSnap: number, mode: RouteMode) {
+  const { network } = snapshot;
+  if (!inBbox(from, network.area.bbox)) return 'start-outside';
+  if (!inBbox(to, network.area.bbox)) return 'end-outside';
+  const [first] = snaps(network, from, maxSnap, true);
+  if (!first) return 'start-unmatched';
+  const [last] = snaps(network, to, maxSnap, true);
+  if (!last) return 'end-unmatched';
+
+  function run(start: Snap, end: Snap) {
+    const starts = snapEnds(start, true).map(({ node, at }) => ({
+      node, part: slice(snapshot, start.edge, start.alongM, at),
+    }));
+    const ends = new Map(snapEnds(end, false).map(({ node, at }) => [node, slice(snapshot, end.edge, at, end.alongM)]));
+    const direct = directWalk(start, end) ? slice(snapshot, start.edge, start.alongM, end.alongM) : undefined;
+    const input = { snapshot, starts, ends, direct, mode, goal: end.point };
+    const baseline = search(input, 0);
+    return baseline && { start, end, input, baseline };
+  }
+
+  const nearest = run(first, last);
+  if (nearest) return nearest;
+  const connected = connectedSnaps(network, from, to, maxSnap);
+  return (connected && run(...connected)) ?? 'disconnected';
+}
+
+/** Distance-only lookup for selecting walkable example endpoints. */
+export function walkingDistance(snapshot: ExposureSnapshot, from: GeoPoint, to: GeoPoint): number | null {
+  const result = walkingSearch(snapshot, from, to, 50, 'shade');
+  return typeof result === 'string' ? null : result.baseline.lengthM;
 }
 
 /** Compare shortest and sampled weighted routes using one shared exposure snapshot. */
@@ -248,32 +379,22 @@ export function compareRoutes(snapshot: ExposureSnapshot, from: GeoPoint, to: Ge
   if (!Number.isFinite(maxSnap) || maxSnap < 0 || !validPoint(from) || !validPoint(to)) throw new RangeError('Invalid route inputs.');
   if (weights.some((k) => !Number.isFinite(k) || k < 0 || (mode === 'winter' && k >= 1)
     || (mode === 'shade' && k > Number.MAX_SAFE_INTEGER))) throw new RangeError('Invalid route weight.');
-  const { network } = snapshot;
-  if (!inBbox(from, network.area.bbox)) return { status: 'no-route', reason: 'start-outside' };
-  if (!inBbox(to, network.area.bbox)) return { status: 'no-route', reason: 'end-outside' };
-  const start = snap(network, from, maxSnap);
-  if (!start) return { status: 'no-route', reason: 'start-unmatched' };
-  const end = snap(network, to, maxSnap);
-  if (!end) return { status: 'no-route', reason: 'end-unmatched' };
-
-  const starts = [{ node: start.edge.from, alongM: 0 }, { node: start.edge.to, alongM: start.edge.lengthM }]
-    .filter(({ alongM }) => allowed(start.edge, start.alongM, alongM))
-    .map(({ node, alongM }) => ({ node, part: slice(snapshot, start.edge, start.alongM, alongM) }));
-  const ends = new Map([{ node: end.edge.from, alongM: 0 }, { node: end.edge.to, alongM: end.edge.lengthM }]
-    .filter(({ alongM }) => allowed(end.edge, alongM, end.alongM))
-    .map(({ node, alongM }) => [node, slice(snapshot, end.edge, alongM, end.alongM)]));
-  const direct = start.edge === end.edge && allowed(start.edge, start.alongM, end.alongM)
-    ? slice(snapshot, start.edge, start.alongM, end.alongM) : undefined;
-  const input = { snapshot, starts, ends, direct, mode, goal: end.point };
-  const baseline = search(input, 0);
-  if (!baseline) return { status: 'no-route', reason: 'disconnected' };
+  const { network, utc, local, timeZone, solar, compass, daylight } = snapshot;
+  const { buildings } = network;
+  const context = { buildings, utc, local, timeZone, solar, compass, daylight };
+  if (buildings.unknown === buildings.total) {
+    return { ...context, status: 'no-comparison', reason: 'no-known-heights', message: NO_KNOWN_HEIGHTS };
+  }
+  const found = walkingSearch(snapshot, from, to, maxSnap, mode);
+  if (typeof found === 'string') return { ...context, status: 'no-route', reason: found, message: noRouteMessages[found] };
+  const { start, end, input, baseline } = found;
   const shortest = modelRoute(network, start, baseline, 0);
   if (shortest.lengthM === 0 || snapshot.daylight === 'night') {
     return {
-      status: 'ok', mode, start: snapResult(network, start), end: snapResult(network, end),
+      ...context, status: 'ok', mode, start: snapResult(network, start), end: snapResult(network, end),
       shortest, alternatives: [], shortestAlreadyBestExposure: mode === 'shade' ? true : null,
       message: shortest.lengthM === 0 ? 'Start and end snap to the same point.' : 'Night. All routes have zero metres of direct sun.',
-      warnings: routeWarnings(snapshot, start, end, false),
+      warnings: routeWarnings(snapshot, start, end, [shortest], false),
     };
   }
   const preference = (route: { sunM: number }) => mode === 'winter' ? -route.sunM : route.sunM;
@@ -297,13 +418,13 @@ export function compareRoutes(snapshot: ExposureSnapshot, from: GeoPoint, to: Ge
     .map(({ label, k }) => modelRoute(network, start, label, k));
 
   const message = shortestAlreadyBestExposure
-    ? 'The shortest route already has the least modeled direct sun.'
-    : alternatives.length > 0 ? 'Exposure trade-offs found.'
-      : mode === 'shade' ? 'A route with less modeled direct sun exists. The sampled weights missed it.'
-        : 'The sampled weights found no route with more modeled direct sun.';
+    ? 'The shortest route already has the least modeled direct sun among buildings with known heights, using mapped cover.'
+    : alternatives.length > 0 ? 'Exposure trade-offs found among buildings with known heights, using mapped cover.'
+      : mode === 'shade' ? 'A route with less modeled direct sun exists among buildings with known heights, using mapped cover. The sampled weights missed it.'
+        : 'The sampled weights found no route with more modeled direct sun among buildings with known heights, using mapped cover.';
   return {
-    status: 'ok', mode, start: snapResult(network, start), end: snapResult(network, end),
+    ...context, status: 'ok', mode, start: snapResult(network, start), end: snapResult(network, end),
     shortest, alternatives, shortestAlreadyBestExposure, message,
-    warnings: routeWarnings(snapshot, start, end, !shortestAlreadyBestExposure),
+    warnings: routeWarnings(snapshot, start, end, [shortest, ...alternatives], !shortestAlreadyBestExposure),
   };
 }

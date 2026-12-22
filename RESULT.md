@@ -9,9 +9,27 @@ The bundled Midtown Manhattan extract covers 40.7480° to 40.7588° N and 73.992
 | Unknown | 141 |
 | Total | 1,170 |
 
-**86.6%** of buildings have a usable explicit height tag. The clipped walk network has 2,391 vertices and 2,781 edges. Its largest weakly connected component contains 2,322 vertices.
+**86.6%** of buildings have a usable explicit height tag. The clipped walk network now has **2,381 vertices, 2,769 edges and 2,312 vertices in the largest weakly connected component**. The published counts were 2,391, 2,781 and 2,322. Joining same-side sidewalks removed the redundant junction geometry.
 
-## Audit findings
+## Follow-up regressions
+
+The focused suite ran against the original code before the fixes and finished with **0 passes and 15 failures**. A supplemental way-order case then failed on the first implementation of sidewalk clearance. After making the reductions independent of way order, the focused suite finished with **16 passes and 0 failures**. The original page also failed the new coverage assertion in Chromium. All eleven requested behaviors reproduced.
+
+| Item | Failing input and observed behavior | Passing check |
+| --- | --- | --- |
+| 1 | A 200 m road with one building of unknown height returned a normal comparison. | The core and CLI refuse the comparison and report 1 of 1 buildings without height. The worker carries the count to the page. Mixed coverage qualifies the finding and reports the actual count. |
+| 2 | The CLI rejected `2026-08-01T09:00:00-04:00`. | JSON and text identify 13:00 UTC, 09:00 in the declared New York zone, altitude and azimuth east. An impossible calendar date remains invalid. |
+| 3 | Two 100 m ways with `sidewalk=both` charged 208 m along one straight side. | The same-side walk measures 200 m, including when one way's node order is reversed. Exhaustive traversal verifies 363 ordered vertex comparisons across the original, junction-split and bend-split graphs. A spur crossing still costs 8 m, and the 90° corner crossing costs 11.314 m. |
+| 4 | A 6 m street with buildings alongside both modelled sidewalks gave 0 m of sun with overhead light. | The 200 m route has 200 m of modeled sun, and the sidewalk stays outside both buildings even when their heights are unknown. Reordering obstructed split ways now keeps the same 40 m length in the supplemental case. |
+| 5 | An endpoint beside a 20 m isolated path could not reach the destination on the adjacent road. | The start snaps 8 m to the connected road, the route is 200 m, and the text displays the snap offset. |
+| 6 | A partially traversed edge through overlapping footprints reported no footprint length. | The route reports 7 m inside the union and 7 m with unverified cover. With the passage tag, the unverified portion becomes zero. The bundled midpoint totals reproduce against footprints with usable heights. [Tag breakdown](REVIEW.md) |
+| 7 | Missing files, invalid JSON and an unknown way node got the same CLI error. Omitting `osmBaseAt` failed validation. | The CLI distinguishes the causes, including the exact invalid field `ways[0].nodes[1]`. Missing `osmBaseAt` becomes null. |
+| 8 | A square pedestrian area had no routable edge. | A 20 m square gives a 40 m corner-to-corner perimeter walk and warns that interiors are not modeled. |
+| 9 | `--json stats` and `--from=LAT,LON` produced usage errors. | Both forms return successful JSON. |
+| 10 | A 190 m partial walk along a street without sidewalk tags had no centreline count. | The route reports 190 m of centreline distance. A mapped sidewalk reports zero street-centreline metres. |
+| 11 | A raw object passed to `buildNetwork` caused an incidental TypeError. | A missing version and a dangling way node give field-specific validation messages. |
+
+## Prior audit findings
 
 - A continuous way through two coincident nodes previously lost its connection. The test walk took a 28.284 m bypass in place of its 20 m shortest path. The graph now retains zero-length connections between distinct consecutive nodes.
 - Floating-point roundoff picked the wrong exposure among equal-length shortest routes. Exhaustive enumeration on 64 small graphs checked 384 comparisons against 2,790 simple paths. It found 17 baseline tie discrepancies before the fix and zero afterwards. An exact snap limit and the evaluation's exact 10% cap now include their boundary cases within roundoff tolerance.
@@ -25,24 +43,38 @@ UTC normalization, the March and November New York offset changes, the historica
 
 ## 21 July 2026 evaluation
 
-The same 200 seeded random start/end pairs were used at each time, drawn from distinct vertices in the largest weakly connected component with seed `20260721`. The year was set to 2026 and local time was New York daylight time (UTC−04:00). Each comparison chose the sampled alternative with the smallest direct-sun distance among those adding at most 10% to the shortest distance. This 10% cap is an evaluation choice. Routes with no qualifying improvement contribute zero to both measurements. Quartiles are linearly interpolated and shown in Q1, median, Q3 order.
+The same 200 seeded random start/end pairs were used at each time within a run. The published evaluation samples distinct vertices in the largest weakly connected component using seed `20260721`, with local time in New York (UTC−04:00). Each comparison chooses the sampled alternative with the smallest direct-sun distance among routes adding at most 10% to the shortest distance. Routes with no qualifying improvement contribute zero to both measures. Quartiles are linearly interpolated.
 
 | Local time | Sun avoided Q1 / median / Q3 (m) | Extra distance Q1 / median / Q3 (m) | No gain | Unroutable |
 | --- | ---: | ---: | ---: | ---: |
-| 09:00 | 0.0 / 35.7 / 87.0 | 0.0 / 3.8 / 25.8 | 64 | 0 |
-| 12:00 | 18.7 / 159.3 / 341.0 | 1.8 / 14.9 / 34.0 | 40 | 0 |
-| 15:00 | 23.6 / 119.9 / 259.7 | 1.9 / 16.8 / 38.8 | 35 | 0 |
-| 17:00 | 6.1 / 52.3 / 120.1 | 0.2 / 6.6 / 32.6 | 46 | 0 |
+| 09:00 | 10.8 / 40.4 / 107.3 | 0.7 / 3.9 / 29.4 | 41 | 0 |
+| 12:00 | 21.1 / 142.5 / 319.1 | 1.7 / 10.9 / 35.2 | 35 | 0 |
+| 15:00 | 19.0 / 101.2 / 223.8 | 0.9 / 13.2 / 34.1 | 36 | 0 |
+| 17:00 | 0.0 / 46.5 / 114.8 | 0.0 / 8.5 / 31.9 | 52 | 0 |
 
-All 800 route comparisons completed. These are modeled exposures on the bundled extract.
+All 800 route comparisons completed. The baseline rerun reproduced every previously published quartile and route count. The complete old and new values are listed together in the README. [Evaluation changes](README.md#evaluation-on-july-21-2026)
+
+The intermediate run with same-side joining alone changed the graph and the list of vertices used by the seeded sampler. Its numbers below isolate that step. Enabling footprint avoidance on top of joining then altered the listed cells at 09:00, 12:00 and 15:00. At 15:00 the extra-distance Q1 changed from 0.8 to 0.9 m and the no-gain count fell from 37 to 36. At 17:00 the sidewalk joining step accounts for every change. The run with both geometry fixes and the original nearest-pair policy produced the same results as the final run, so the connected-snap retry did not change these seeded figures.
+
+| Local time | Sun avoided after joining only (m) | Extra distance after joining only (m) | No gain after joining only |
+| --- | ---: | ---: | ---: |
+| 09:00 | 11.7 / 40.4 / 107.3 | 0.7 / 3.9 / 29.4 | 41 |
+| 12:00 | 24.9 / 142.5 / 319.1 | 1.9 / 12.2 / 35.6 | 34 |
+| 15:00 | 19.0 / 101.2 / 223.8 | 0.8 / 13.2 / 34.1 | 37 |
+| 17:00 | 0.0 / 46.5 / 114.8 | 0.0 / 8.5 / 31.9 | 52 |
+
+The snap retry did change a separate published boundary probe. The C24 request, previously disconnected, now snaps 24.6 m from the start and 8.2 m from the end. Its shortest route is 1,319.8 m with 1,186.9 m in modeled sun. [Original boundary probe](REVIEW.md#cli)
 
 ## Performance
 
-Each timed run recalculated the shadow index and every edge's exposure, snapped one pair, and ran the full shade-mode route comparison. Parsing the area and building the static network were outside the timer. The audit used Node 22.24.0 and 12 warm-up runs, then timed 80 runs cycling through the four July instants.
+The published benchmark recalculates the shadow index and every edge's exposure, snaps one pair, and runs a full shade comparison. Static network construction is outside the timer. Both runs used Node 22.24.0, 12 warm-up runs and 80 timed runs. These timings vary by run and by the sampled endpoint pairs.
 
-| Median | 95th percentile | Maximum | Under 300 ms |
-| ---: | ---: | ---: | ---: |
-| 10.6 ms | 20.6 ms | 35.8 ms | 80 / 80 |
+| Measurement | Previously published | Rerun |
+| --- | ---: | ---: |
+| Median | 10.6 ms | 8.6 ms |
+| 95th percentile | 20.6 ms | 15.9 ms |
+| Maximum | 35.8 ms | 19.0 ms |
+| Under 300 ms | 80 / 80 | 80 / 80 |
 
 ## Browser example and source data
 
@@ -50,23 +82,25 @@ The browser joins 245 named OpenStreetMap ways retrieved on December 22, 2026, t
 
 The default pair is the first pair in label order that produces a connected, nonzero shortest route. Corner labels are ordered by text. Starting at each label in turn, the rule tries the later labels in order. The pair is selected by connectivity and nonzero distance before any comparison of sunlight. The fixed summer date and time are July 21, 2026 at 12:00 in New York. The second example reverses that pair at 18:00 on January 21, 2026.
 
-The default run went from 41st Street & 5th Avenue to 5th Avenue & East 34th Street & West 34th Street. The shortest route measured **559.5 m**, **7.2 min**, and **159.4 m in direct sun**. The sampled routes found no shadier alternative. The winter example reported night and zero direct-sun metres.
+At **12:00 EDT on July 21, 2026** (16:00 UTC), the documented browser example went from **41st Street & 5th Avenue** to **5th Avenue & East 34th Street & West 34th Street**. Before and after, its shortest route measured **559.5 m**, **7.2 min**, and **159.4 m in modeled direct sun**. It reported 0.0 m on street centrelines and 0.0 m inside footprints. The sampled weights returned no shadier alternative. The sun was at 65.68° altitude and 142.26° azimuth (SE). The winter example reported night and zero direct-sun metres.
+
+The separate reported pair of figures, **1,344 m with 927 m in sun** and **1,351 m with 507 m in sun**, could not be tied to a route in the supplied snapshot. The checked-in example gives the 559.5 m result above. The verification tested all 7,310 ordered distinct pairs of the 86 selectable corners on the original graph at 12:00 EDT on July 21, 2026. No shortest route and sampled alternative matched the reported figures to the nearest metre. The check also considered repeated corner labels that the page normally deduplicates. The original corner labels, coordinates or command are needed to recompute that particular comparison.
 
 ## Browser time steps
 
 Headless Chromium 161 ran through all 57 time steps from 06:00 through 20:00 on the summer example date with the building shadow overlay visible. Each step ran from committed slider input through the updated SVG and result state. The 95th percentile uses the nearest rank.
 
-| Measured work | Median | 95th percentile | Maximum |
-| --- | ---: | ---: | ---: |
-| Generate building shadow polygons in the worker | 0.30 ms | 1.00 ms | 6.90 ms |
-| Complete worker calculation | 8.30 ms | 24.30 ms | 30.50 ms |
-| Input dispatch through DOM update | 36.10 ms | 50.80 ms | 61.50 ms |
+| Measured work | Published median / p95 / max (ms) | Rerun median / p95 / max (ms) |
+| --- | ---: | ---: |
+| Generate building shadow polygons in the worker | 0.30 / 1.00 / 6.90 | 0.30 / 1.30 / 2.30 |
+| Complete worker calculation | 8.30 / 24.30 / 30.50 | 7.60 / 16.50 / 33.90 |
+| Input dispatch through DOM update | 36.10 / 50.80 / 61.50 | 31.20 / 47.40 / 86.80 |
 
 The worker total includes building shadows, street exposure, and the route comparison. Dispatch through DOM update includes worker messaging and the SVG update. Screen paint is outside the measurement. Playwright attaches the 57 individual measurements as `time-steps.csv`.
 
 ## Verification
 
-Commands run with Node 22.24.0 and npm 11.20.0.
+Commands ran with Node 22.24.0 and npm 11.20.0. Chromium 161 was installed with Playwright before the browser tests.
 
 ```sh
 npm ci
@@ -75,26 +109,29 @@ npm test
 npm run build
 npx playwright install --only-shell chromium
 npm run test:browser
-npm run --silent shade -- stats --json
+npm run --silent shade -- --json stats
 npm run --silent evaluate
 ```
 
 | Checks | Pass | Fail | Skip |
 | --- | ---: | ---: | ---: |
 | Strict TypeScript check | 1 | 0 | 0 |
-| Unit and CLI tests across six files | 85 | 0 | 0 |
+| Unit and CLI tests across eight files | 105 | 0 | 0 |
 | Production build | 1 | 0 | 0 |
-| Playwright production tests | 5 | 0 | 0 |
+| Playwright production tests | 6 | 0 | 0 |
 | Seeded July route comparisons | 800 | 0 | 0 |
-| Small-graph oracle comparisons | 384 | 0 | 0 |
+| Small-graph oracle comparisons across the two suites | 747 | 0 | 0 |
 
-- Strict TypeScript checking returned zero diagnostics. CI installs the dependencies, checks types, runs unit tests, builds the production site, and runs the browser tests.
-- The sub-folder smoke test recorded two initial HTTP requests for the HTML and JavaScript. Subsequent example loads, keyboard and map changes, time changes, worker replacement, and the licence produced zero HTTP requests and zero WebSocket connections. The test blocked network access during those actions.
-- Vite produced a single 832.57 kB JavaScript asset, 165.08 kB gzipped, and emitted its chunk-size warning. The bundled map and inline worker account for most of the payload.
-- The CLI statistics, the July evaluation and the browser example reproduced the published exposure and distance figures. The unit test also matched both geometric solar angles within 0.01° against the published worked example.
-- The original 63 unit tests passed. The 19 initial regression cases failed against the original behavior. The partial-cover warning and exactly overhead cases also failed before their fixes. All 21 audit tests pass, along with the controller suite's generated case for the new solar date rejection.
-- The initial browser launch failed both original tests because the requested Chromium executable was missing. Installing the Playwright browser yielded two original passes and three new tests that reproduced missing low-sun text, nightly same-point masking and the far-future date answer. After the fixes, the production suite passed all five tests.
+- The unit count changed from 85 to 105. The browser count changed from 5 to 6. The original small-graph oracle passed 384 comparisons and the sidewalk split oracle passed 363.
+- The subfolder smoke test still saw two initial requests for HTML and JavaScript and zero later requests or sockets. It exercised the date, slider, map, examples and worker replacement while blocking further network access. The page remains unstyled.
+- Vite produced one 842.10 kB JavaScript asset, 168.59 kB gzipped, up from 832.57 kB and 165.08 kB. The asset includes the new graph, reporting and validation code and the area time zone. Vite emitted its chunk-size warning again.
+- The first browser baseline attempt hit a missing Chromium executable. After installation, the new plain-page test failed on the original bundle because the height count was absent. The final production suite passed all six tests.
 
-Two pre-existing assertions were updated for intentional behavior changes. “Reports no alternatives when all edges are sunlit or at night” now expects the message to specify modeled direct sun. “Opens the computed example under a subfolder and remains functional with zero later requests” now expects a same-point message when the start and end coincide at night. The fake worker comparison fixture also carries the new warning field.
+Existing assertions adjusted for intentional changes:
 
-The reference page is unstyled for the later visual design. Browser verification covered headless Chromium. Firefox and Safari remain unverified. [Model and coverage limits](LIMITS.md)
+- “reports no alternatives when all edges are sunlit or at night” now expects the known-height and mapped-cover qualification.
+- “does not connect geometric crossings without shared nodes or walk through foot=no” now uses a 5 m snap limit to isolate the original topology assertion. With the default limit the new rule can snap both endpoints to one component.
+- “snaps inside a way, charges only traversed pieces, and respects one-way directions,” the crossing test, and “includes a point lying exactly on the maximum snap distance” assert the expanded refusal object with the original status and reason plus solar and height metadata.
+- The shared synthetic fixture provides a remote known-height building when a test supplies no buildings, so the existing route tests still exercise valid comparisons. The all-unknown and empty-building cases have explicit refusal tests. The worker and controller fixtures carry the new fields.
+
+Firefox and Safari remain unverified. [Model and coverage limits](LIMITS.md)

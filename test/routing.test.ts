@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildNetwork, compareRoutes, exposureForSun } from '../src/core/index.ts';
 import type { ExposureSnapshot, RouteComparison, RouteMode } from '../src/core/index.ts';
-import { area, coordinate, daylight, way } from './fixtures.ts';
+import { area, coordinate, daylight, noRoute, way } from './fixtures.ts';
 
 function network(directCovered: boolean) {
   const open = { covered: 'no' };
@@ -81,7 +81,7 @@ describe('routing', () => {
     const day = ok(compareRoutes(exposureForSun(graph, daylight), from, to));
     expect(day.alternatives).toEqual([]);
     expect(day.shortestAlreadyBestExposure).toBe(true);
-    expect(day.message).toBe('The shortest route already has the least modeled direct sun.');
+    expect(day.message).toBe('The shortest route already has the least modeled direct sun among buildings with known heights, using mapped cover.');
     const night = ok(compareRoutes(exposureForSun(graph, { ...daylight, altitude: -2 }), from, to));
     expect(night.alternatives).toEqual([]);
     expect(night.shortest.sunM).toBe(0);
@@ -105,7 +105,7 @@ describe('routing', () => {
     expect(forward.shortest.lengthM).toBeCloseTo(12, 7);
     expect(forward.shortest.sunM).toBeCloseTo(12, 7);
     expect(forward.start.offsetM).toBeCloseTo(2, 7);
-    expect(compareRoutes(snapshot, to, from)).toEqual({ status: 'no-route', reason: 'disconnected' });
+    expect(compareRoutes(snapshot, to, from)).toEqual(noRoute(snapshot, 'disconnected'));
     expect(ok(compareRoutes(snapshot, from, from)).shortest.lengthM).toBe(0);
     expect(() => compareRoutes(snapshot, from, to, { mode: 'winter', weights: [1] })).toThrow(RangeError);
   });
@@ -117,10 +117,10 @@ describe('routing', () => {
     ]));
     const snapshot = exposureForSun(graph, daylight);
     expect(graph.edges).toHaveLength(2);
-    expect(compareRoutes(snapshot, coordinate([-10, 0]), coordinate([0, 10])))
-      .toEqual({ status: 'no-route', reason: 'disconnected' });
+    expect(compareRoutes(snapshot, coordinate([-10, 0]), coordinate([0, 10]), { maxSnapM: 5 }))
+      .toEqual(noRoute(snapshot, 'disconnected'));
     expect(compareRoutes(snapshot, coordinate([-500, 0]), coordinate([0, 10])))
-      .toEqual({ status: 'no-route', reason: 'start-unmatched' });
+      .toEqual(noRoute(snapshot, 'start-unmatched'));
   });
 
   it('uses mapped sidewalks and crossing topology when a road tags its sidewalks as separate', () => {

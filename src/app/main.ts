@@ -3,7 +3,7 @@ import licence from '../../data/ODbL-1.0.txt?raw';
 import { createController } from './controller.ts';
 import type { AppState } from './controller.ts';
 import type { AppRoute, Catalogue, Comparison, Endpoint, MapPolygon } from './state.ts';
-import { LOW_SUN_WARNING } from '../core/index.ts';
+import { buildingHeightDescription, LOW_SUN_WARNING, solarDescription } from '../core/index.ts';
 import type { Point } from '../core/index.ts';
 import { FIRST_MINUTE, LAST_MINUTE, STEP_MINUTES, formatTime } from './time.ts';
 
@@ -25,6 +25,7 @@ const cancel = element<HTMLButtonElement>('cancel');
 const clear = element<HTMLButtonElement>('clear');
 const examples = element<HTMLElement>('examples');
 const status = element<HTMLParagraphElement>('status');
+const heightCoverage = element<HTMLParagraphElement>('height-coverage');
 const routes = element<HTMLTableElement>('routes');
 const rows = element<HTMLTableSectionElement>('route-rows');
 const routeWarnings = element<HTMLParagraphElement>('route-warnings');
@@ -69,6 +70,8 @@ function drawCatalogue(catalogue: Catalogue): void {
   streets.setAttribute('d', data.streets.map(line).join(''));
   mapCaption.textContent = data.label + '. Map of the walkable streets, buildings, and shortest route.';
   mapFigure.hidden = false;
+  heightCoverage.textContent = buildingHeightDescription(data.heightCoverage);
+  heightCoverage.hidden = false;
 
   for (const select of [start, end]) {
     select.replaceChildren(new Option('Choose a street corner', ''),
@@ -108,7 +111,7 @@ function routeRow(label: string, route: AppRoute): HTMLTableRowElement {
   heading.scope = 'row';
   heading.textContent = label;
   row.append(heading);
-  for (const value of [route.lengthM, route.minutes, route.sunM]) {
+  for (const value of [route.lengthM, route.minutes, route.sunM, route.centrelineM, route.insideFootprintM, route.unverifiedFootprintM]) {
     row.insertCell().textContent = value.toFixed(1);
   }
   return row;
@@ -159,7 +162,7 @@ controller.subscribe((state) => {
   }
   timing.hidden = state.scene === null || state.computeMs === null;
   if (state.scene && state.computeMs !== null) {
-    utc.textContent = 'Calculated for ' + state.scene.utc + '.';
+    utc.textContent = solarDescription({ ...state.scene, solar: state.scene.sun });
     shadowMs.value = state.scene.shadowMs.toFixed(2);
     workerMs.value = state.computeMs.toFixed(2);
   }

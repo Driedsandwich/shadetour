@@ -1,5 +1,5 @@
-import type { ExposurePiece, MetricBounds, Point, SunPosition } from '../core/index.ts';
-import { SOLAR_DATE_MESSAGE } from '../core/index.ts';
+import type { ExposurePiece, MetricBounds, Point, SolarContext, Network, WalkingRoute } from '../core/index.ts';
+import { NO_KNOWN_HEIGHTS, SOLAR_DATE_MESSAGE } from '../core/index.ts';
 
 export type Endpoint = { readonly kind: 'corner'; readonly id: string }
   | { readonly kind: 'map'; readonly point: Point };
@@ -29,6 +29,7 @@ export type MapPolygon = readonly (readonly Point[])[];
 
 export interface MapData {
   readonly label: string;
+  readonly heightCoverage: Network['buildings'];
   readonly bounds: Readonly<MetricBounds>;
   readonly streets: readonly (readonly Point[])[];
   readonly buildings: readonly MapPolygon[];
@@ -37,22 +38,20 @@ export interface MapData {
 export interface Catalogue {
   readonly map: MapData;
   readonly corners: readonly Corner[];
-  readonly examples: readonly [Example, ...Example[]];
+  readonly examples: readonly Example[];
 }
 
-export interface Scene {
+export interface Scene extends Omit<SolarContext, 'solar' | 'utc'> {
   readonly utc: string;
-  readonly sun: SunPosition;
+  readonly sun: SolarContext['solar'];
   readonly daylight: 'day' | 'low-sun' | 'night';
   /** The union of these polygons represents building cover inside the map bounds. */
   readonly shadows: readonly MapPolygon[];
   readonly shadowMs: number;
 }
 
-export interface AppRoute {
-  readonly lengthM: number;
-  readonly minutes: number;
-  readonly sunM: number;
+export interface AppRoute extends Pick<WalkingRoute,
+  'lengthM' | 'minutes' | 'sunM' | 'centrelineM' | 'insideFootprintM' | 'unverifiedFootprintM'> {
   readonly geometry: readonly Point[];
   /** Contiguous offsets in metres, in start-to-end walking order. */
   readonly pieces: readonly ExposurePiece[];
@@ -86,11 +85,12 @@ export const errorMessages = {
 } as const;
 
 export const noFindingMessages = {
+  'no-known-heights': NO_KNOWN_HEIGHTS,
   disconnected: 'There is no walking route between these points on the bundled map. Choose a different start or end.',
   night: 'It is night in New York. All routes have zero metres in direct sun.',
   'same-point': 'The start and end snap to the same point. Choose a different start or end.',
-  'shortest-best': 'The shortest route already has the least modeled direct sun.',
-  'no-sampled-alternative': 'A route with less modeled direct sun exists. The sampled weights missed it.',
+  'shortest-best': 'The shortest route already has the least modeled direct sun among buildings with known heights, using mapped cover.',
+  'no-sampled-alternative': 'A route with less modeled direct sun exists among buildings with known heights, using mapped cover. The sampled weights missed it.',
 } as const;
 
 export const progressMessages = {

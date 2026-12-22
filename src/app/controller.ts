@@ -44,9 +44,9 @@ export function createController(makeWorker: () => AppWorker): AppController {
     previous?.terminate();
   }
 
-  function fail(reason: ErrorReason): void {
+  function fail(reason: ErrorReason, detail?: string): void {
     stopWorker();
-    publish({ ...common(), status: 'error', reason, message: errorMessages[reason] });
+    publish({ ...common(), status: 'error', reason, message: detail ? errorMessages[reason] + ' ' + detail : errorMessages[reason] });
   }
 
   function receive(source: AppWorker, reply: WorkerReply): void {
@@ -58,13 +58,15 @@ export function createController(makeWorker: () => AppWorker): AppController {
     active = null;
     switch (reply.type) {
       case 'catalogue':
-        calculate(reply.catalogue.examples[0].input, reply.catalogue);
+        calculate(reply.catalogue.examples[0]?.input ?? {
+          ...initialInput, date: new Date().toISOString().slice(0, 10),
+        }, reply.catalogue);
         break;
       case 'outcome':
         publish({ ...common(), ...reply.outcome, scene: reply.scene ?? state.scene, computeMs: reply.computeMs });
         break;
       case 'error':
-        fail(reply.reason);
+        fail(reply.reason, reply.detail);
         break;
     }
   }

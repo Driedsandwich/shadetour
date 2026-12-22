@@ -161,3 +161,13 @@ test('refuses dates beyond the solar model in the browser', async ({ page }) => 
   await expect(page.locator('#status')).toHaveText(/through 3000/);
   await expect(page.getByRole('row', { name: /^Shortest route/ })).toBeHidden();
 });
+
+test('shows height coverage, solar position and route modeling distances on the plain page', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByText(/141 of 1170 buildings have no usable height/i)).toBeVisible();
+  await expect(page.locator('#utc')).toContainText('2026-07-21T16:00:00.000Z');
+  await expect(page.locator('#utc')).toContainText('2026-07-21 12:00:00');
+  await expect(page.locator('#utc')).toContainText(/altitude.*azimuth/i);
+  await expect(page.getByRole('columnheader', { name: /centreline/i })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: /^Inside footprints \(m\)$/i })).toBeVisible();
+});

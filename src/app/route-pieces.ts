@@ -26,6 +26,7 @@ export function appRoute(route: WalkingRoute, snapshot: ExposureSnapshot): AppRo
   }
   return {
     lengthM: route.lengthM, minutes: route.minutes, sunM: route.sunM, pieces,
+    centrelineM: route.centrelineM, insideFootprintM: route.insideFootprintM, unverifiedFootprintM: route.unverifiedFootprintM,
     geometry: route.geometry.map(snapshot.network.projection.project),
   };
 }

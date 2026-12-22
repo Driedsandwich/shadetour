@@ -1,12 +1,12 @@
-export { buildingHeightStats, loadArea, parseUtc } from './area.ts';
+export { buildingHeightDescription, buildingHeightStats, loadArea, parseInstant, parseUtc } from './area.ts';
 export type { Area, Building, Footprint, HeightSource, Position, WalkNode, WalkWay } from './area.ts';
-export { MAX_PIECE_M, exposureAt, exposureForSun } from './exposure.ts';
-export type { EdgeExposure, ExposurePiece, ExposureSnapshot } from './exposure.ts';
+export { MAX_PIECE_M, exposureAt, exposureForSun, solarContext, solarDescription } from './exposure.ts';
+export type { EdgeExposure, ExposurePiece, ExposureSnapshot, SolarContext } from './exposure.ts';
 export { projectionFor } from './geo.ts';
 export type { Bbox, GeoPoint, Point, Projection } from './geo.ts';
 export { buildNetwork } from './graph.ts';
 export type { Arc, Direction, Edge, Network, Side } from './graph.ts';
-export { compareRoutes, SHADE_WEIGHTS, WALK_METRES_PER_SECOND, WINTER_WEIGHTS } from './route.ts';
+export { compareRoutes, NO_KNOWN_HEIGHTS, SHADE_WEIGHTS, WALK_METRES_PER_SECOND, WINTER_WEIGHTS } from './route.ts';
 export type { RouteComparison, RouteLeg, RouteMode, RouteOptions, SnappedPoint, WalkingRoute } from './route.ts';
 export { buildShadowIndex, LOW_SUN_WARNING } from './shadows.ts';
 export type { Caster, MetricBounds, ShadowIndex } from './shadows.ts';

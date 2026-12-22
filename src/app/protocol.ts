@@ -8,7 +8,7 @@ export type WorkerReply = { readonly id: number } & (
   | { readonly type: 'catalogue'; readonly catalogue: Catalogue }
   | { readonly type: 'outcome'; readonly outcome: CalculationOutcome; readonly scene: Scene | null;
       readonly computeMs: number }
-  | { readonly type: 'error'; readonly reason: ErrorReason }
+  | { readonly type: 'error'; readonly reason: ErrorReason; readonly detail?: string }
 );
 
 export interface AppWorker {

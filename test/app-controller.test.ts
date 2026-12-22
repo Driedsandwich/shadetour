@@ -8,15 +8,16 @@ const input: RouteInput = {
   start: { kind: 'corner', id: 'a' }, end: { kind: 'corner', id: 'b' }, date: '2026-07-21', minute: 720,
 };
 const catalogue: Catalogue = {
-  map: { label: 'Test area', bounds: { minX: 0, minY: 0, maxX: 50, maxY: 50 }, streets: [], buildings: [] },
+  map: { label: 'Test area', heightCoverage: { total: 2, height: 1, levels: 0, unknown: 1, explicitShare: 0.5 }, bounds: { minX: 0, minY: 0, maxX: 50, maxY: 50 }, streets: [], buildings: [] },
   corners: [{ id: 'a', label: 'First & Main', point: { x: 0, y: 0 } },
     { id: 'b', label: 'Second & Main', point: { x: 50, y: 0 } }],
   examples: [{ id: 'test', label: 'Test example', input }],
 };
 const scene: Scene = {
-  utc: '2026-07-21T16:00:00.000Z', sun: { azimuth: 90, altitude: 50 }, daylight: 'day', shadows: [], shadowMs: 1,
+  utc: '2026-07-21T16:00:00.000Z', local: '2026-07-21 12:00:00 GMT-04:00 (America/New_York)',
+  timeZone: 'America/New_York', compass: 'E', sun: { azimuth: 90, altitude: 50 }, daylight: 'day', shadows: [], shadowMs: 1,
 };
-const route: AppRoute = { lengthM: 50, minutes: 50 / 78, sunM: 50, geometry: [],
+const route: AppRoute = { lengthM: 50, minutes: 50 / 78, sunM: 50, centrelineM: 30, insideFootprintM: 5, unverifiedFootprintM: 3, geometry: [],
   pieces: [{ startM: 0, endM: 50, inSun: true }] };
 const outcome = { status: 'result', message: 'Found routes with less direct sun.',
   comparison: { shortest: route, alternatives: [], warnings: ['Modeled direct sun.'] } } as const;
@@ -81,7 +82,7 @@ describe('app controller', () => {
     worker.reply({ id: worker.last.id, type: 'progress', progress: 'exposure' });
     expect(app.getState()).toMatchObject({ status: 'working', progress: 'exposure' });
     worker.finish();
-    expect(app.getState()).toMatchObject({ status: 'result', computeMs: 3, scene, input });
+    expect(app.getState()).toMatchObject({ status: 'result', computeMs: 3, scene, input, catalogue, comparison: outcome.comparison });
     expect(JSON.parse(JSON.stringify(app.getState()))).toEqual(app.getState());
     const count = states.length;
     unsubscribe();
@@ -174,7 +175,7 @@ describe('app controller', () => {
   for (const [reason, message] of Object.entries(noFindingMessages) as [keyof typeof noFindingMessages, string][]) {
     it('publishes no finding for ' + reason, () => {
       const app = opened();
-      const comparison = reason === 'disconnected' ? null : outcome.comparison;
+      const comparison = reason === 'disconnected' || reason === 'no-known-heights' ? null : outcome.comparison;
       app.worker.reply({ id: app.worker.last.id, type: 'outcome',
         outcome: { status: 'no-finding', reason, message, comparison }, scene, computeMs: 3 });
       expect(app.getState()).toMatchObject({ status: 'no-finding', reason, message, comparison, scene });

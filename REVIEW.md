@@ -1,6 +1,29 @@
 # Engine and command-line review
 
-The table records observed output from Node 22.24.0 and the production browser. Route triples are **length in metres / minutes / modeled direct-sun metres**. Numeric display is rounded in the tables. JSON summaries retain the fields needed to evaluate each result. A documented model limit is marked separately when the numbers were within the contract and the presentation needed a warning.
+## Footprint overlap on the bundled map
+
+The pre-fix graph reproduces the reported **2,014.7 m** of centreline edges and **295.7 m** of mapped sidewalk edges by summing the full length of each pre-fix graph edge whose midpoint falls inside a footprint with a usable height. A building's courtyard holes are excluded. Each edge is counted once even if several footprints overlap. The graph's `centre` category also includes pedestrian-only paths with their mapped geometry. The metre totals describe the midpoint-selected edges and are distinct from the intersecting metres reported per route.
+
+| Way tags at the midpoint-selected edges | Centreline edges | Centreline m | Mapped sidewalk edges | Mapped sidewalk m |
+| --- | ---: | ---: | ---: | ---: |
+| `tunnel=building_passage` | 5 | 308.3 | 2 | 222.5 |
+| Other tunnel tags | 37 | 1,563.3 | 0 | 0.0 |
+| Full `covered` tag without a tunnel tag | 17 | 78.7 | 6 | 56.1 |
+| Indoor | 0 | 0.0 | 0 | 0.0 |
+| Overlap without a full-cover or indoor tag | 4 | 64.4 | 5 | 17.1 |
+| Total | 63 | 2,014.7 | 13 | 295.7 |
+
+Classify a building passage before other tunnels, then fully covered ways, then overlaps without those tags. The extract contains no positive indoor-tagged routing ways. Its converter excludes `indoor=yes` and `highway=corridor`, so zero in the table reflects the extract's routing scope. The unverified centreline overlap is service way `w1425797050`. The mapped sidewalk overlaps are on `w833665322`, `w1121582598` and `w1121582601`. Their tags do not establish overhead cover.
+
+Including footprints with missing heights gives **4,046.5 m** of centreline edges and **2,504.4 m** of mapped sidewalk edges by the same midpoint rule. The unverified portions of those midpoint-selected edges total **1,931.7 m** and **2,225.8 m**, respectively. Buildings without usable heights contribute no building shadow. With the sidewalk fix, two offset edges of way `w1049920716` whose midpoints were inside footprints use centreline fallback. No remaining left/right offset edge intersects a footprint in the rerun.
+
+To reproduce the midpoint audit, build the graph, project the building rings, and test the midpoint of each `centre` or `mapped` edge against the union of the projected footprints. Repeat with and without buildings whose `heightM` is null. Look up each edge's `wayId`, group it by the tags above, and sum the full edge lengths. The route readout uses segment/footprint intersection intervals instead. It clips them to the used edge ranges and reports both total inside-footprint metres and the subset with unverified cover. A modelled prism can shade that subset, so the result explicitly marks cover as unverified. [Model limits](LIMITS.md)
+
+## Previous audit
+
+The tables below retain the previous audit's before-and-after observations. Its output predates this follow-up. The CLI now accepts C13's numeric offset and identifies C15 as a missing file. The current results and test runs are recorded separately. [Follow-up results](RESULT.md)
+
+Route triples are length in metres, minutes and modeled direct-sun metres. Numeric display is rounded in the tables. JSON summaries retain the fields needed to evaluate each result.
 
 ## CLI
 

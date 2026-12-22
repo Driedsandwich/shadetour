@@ -26,6 +26,7 @@ export interface Area {
   readonly label: string;
   readonly fetchedAt: string | null;
   readonly osmBaseAt: string | null;
+  readonly timeZone?: string;
   readonly bbox: Bbox;
   readonly attribution: string;
   readonly buildings: readonly Building[];
@@ -39,12 +40,26 @@ export function geo([lon, lat]: Position): GeoPoint {
 
 export function parseUtc(value: string): Date {
   const match = /^(\d{4}-\d\d-\d\d)T(\d\d:\d\d)(?::(\d\d)(\.\d{1,3})?)?Z$/.exec(value);
+  if (!match) throw new RangeError('Use an ISO UTC instant ending in Z.');
   const date = new Date(value);
-  if (!match || !Number.isFinite(date.getTime())) throw new RangeError('Use an ISO UTC instant ending in Z.');
   const canonical = match[1] + 'T' + match[2] + ':' + (match[3] ?? '00')
     + (match[4] ?? '.').padEnd(4, '0') + 'Z';
-  if (date.toISOString() !== canonical) throw new RangeError('Invalid UTC calendar date or time.');
+  if (!Number.isFinite(date.getTime()) || date.toISOString() !== canonical) {
+    throw new RangeError('Invalid UTC calendar date or time.');
+  }
   return date;
+}
+
+/** Accept UTC or a numeric ISO 8601 offset and validate the original civil date. */
+export function parseInstant(value: string): Date {
+  if (value.endsWith('Z')) return parseUtc(value);
+  const offset = /([+-])(\d\d):(\d\d)$/.exec(value);
+  if (!offset || Number(offset[2]) > 23 || Number(offset[3]) > 59) {
+    throw new RangeError('Use an ISO instant ending in Z or a numeric offset such as -04:00.');
+  }
+  const local = parseUtc(value.slice(0, offset.index) + 'Z');
+  const minutes = Number(offset[2]) * 60 + Number(offset[3]);
+  return new Date(local.getTime() - (offset[1] === '+' ? minutes : -minutes) * 60_000);
 }
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -56,53 +71,96 @@ function position(value: unknown): value is Position {
 }
 
 function ring(value: unknown): boolean {
-  if (!Array.isArray(value) || value.length < 4 || !value.every(position)) return false;
+  if (!Array.isArray(value) || value.length < 4) return false;
+  for (const point of value) if (!position(point)) return false;
   const last = value[value.length - 1];
   return value[0][0] === last[0] && value[0][1] === last[1];
 }
 
-function uniqueIds(items: readonly unknown[], valid: (item: Record<string, unknown>) => boolean): Set<string> {
+function requireField(condition: unknown, path: string, expected: string): asserts condition {
+  if (!condition) throw new TypeError(`Invalid area field ${path}. ${expected}`);
+}
+
+function features(value: unknown, path: string, validate: (item: Record<string, unknown>, path: string) => void) {
+  requireField(Array.isArray(value), path, 'Expected an array.');
   const ids = new Set<string>();
-  for (const item of items) {
-    if (!record(item) || typeof item.id !== 'string' || !item.id || ids.has(item.id) || !valid(item)) {
-      throw new TypeError('Invalid or duplicate area feature.');
-    }
+  for (const [i, item] of value.entries()) {
+    const field = `${path}[${i}]`;
+    requireField(record(item), field, 'Expected an object.');
+    requireField(typeof item.id === 'string' && item.id.length > 0 && !ids.has(item.id),
+      field + '.id', 'Expected a unique nonempty string.');
     ids.add(item.id);
+    validate(item, field);
   }
   return ids;
 }
 
 /** Validate parsed JSON before use. Rejects dangling way references and invalid features. */
 export function loadArea(input: unknown): Area {
-  if (!record(input) || input.version !== 1 || !record(input.bbox)
-    || typeof input.label !== 'string' || typeof input.attribution !== 'string'
-    || (input.source !== 'openstreetmap' && input.source !== 'synthetic')
-    || !Array.isArray(input.nodes) || !Array.isArray(input.ways) || !Array.isArray(input.buildings)) {
-    throw new TypeError('Expected a version 1 area extract.');
-  }
+  requireField(record(input), 'area', 'Expected an object.');
+  requireField(input.version === 1, 'version', 'Expected version 1.');
+  requireField(input.source === 'openstreetmap' || input.source === 'synthetic', 'source', 'Expected openstreetmap or synthetic.');
+  requireField(typeof input.label === 'string', 'label', 'Expected a string.');
+  requireField(typeof input.attribution === 'string' &&
+    (input.source !== 'openstreetmap' || input.attribution === '© OpenStreetMap contributors, ODbL'),
+  'attribution', 'Expected the attribution for the extract source.');
+  requireField(record(input.bbox), 'bbox', 'Expected geographic bounds.');
   const { south, west, north, east } = input.bbox;
-  if (typeof south !== 'number' || typeof west !== 'number' || typeof north !== 'number' || typeof east !== 'number'
-    || !validPoint({ lat: south, lon: west }) || !validPoint({ lat: north, lon: east })
-    || south >= north || west >= east || south <= -90 || north >= 90) throw new TypeError('Invalid area bounds.');
-  if (input.source === 'openstreetmap' && (typeof input.fetchedAt !== 'string'
-    || input.attribution !== '© OpenStreetMap contributors, ODbL')) throw new TypeError('Missing OSM extract metadata.');
-  for (const stamp of [input.fetchedAt, input.osmBaseAt]) {
-    if (stamp === null) continue;
-    if (typeof stamp !== 'string') throw new TypeError('Invalid extract timestamp.');
-    parseUtc(stamp);
+  requireField(typeof south === 'number' && south > -90 && south < 90, 'bbox.south', 'Expected a latitude between the poles.');
+  requireField(typeof north === 'number' && north > south && north < 90, 'bbox.north', 'Expected a latitude north of south and below 90°.');
+  requireField(typeof west === 'number' && west >= -180 && west < 180, 'bbox.west', 'Expected a valid longitude.');
+  requireField(typeof east === 'number' && east > west && east <= 180, 'bbox.east', 'Expected a valid longitude east of west.');
+  if (input.timeZone !== undefined) {
+    requireField(typeof input.timeZone === 'string' && !/^[+-]/.test(input.timeZone), 'timeZone', 'Expected a named time zone.');
+    try {
+      new Intl.DateTimeFormat('en', { timeZone: input.timeZone });
+    } catch {
+      throw new TypeError('Invalid area field timeZone. Expected a named time zone.');
+    }
   }
-  const ids = uniqueIds(input.nodes, (node) => position(node.point));
-  uniqueIds(input.ways, (way) => Array.isArray(way.nodes) && way.nodes.length >= 2
-    && way.nodes.every((id: unknown) => typeof id === 'string' && ids.has(id))
-    && record(way.tags) && Object.values(way.tags).every((value) => typeof value === 'string'));
-  uniqueIds(input.buildings, (building) =>
-    (building.heightSource === 'unknown' ? building.heightM === null
-      : (building.heightSource === 'height' || building.heightSource === 'levels')
-        && typeof building.heightM === 'number' && Number.isFinite(building.heightM) && building.heightM > 0)
-    && Array.isArray(building.polygons) && building.polygons.length > 0
-    && building.polygons.every((polygon: unknown) => record(polygon) && ring(polygon.outer)
-      && Array.isArray(polygon.holes) && polygon.holes.every(ring)));
-  return input as unknown as Area;
+  const osmBaseAt = input.osmBaseAt === undefined ? null : input.osmBaseAt;
+  for (const [field, stamp] of [['fetchedAt', input.fetchedAt], ['osmBaseAt', osmBaseAt]] as const) {
+    if (stamp === null && (field === 'osmBaseAt' || input.source === 'synthetic')) continue;
+    requireField(typeof stamp === 'string', field, 'Expected a UTC timestamp.');
+    try {
+      parseUtc(stamp);
+    } catch {
+      throw new TypeError(`Invalid area field ${field}. Expected a valid UTC timestamp.`);
+    }
+  }
+  const ids = features(input.nodes, 'nodes', (node, path) => {
+    requireField(position(node.point), path + '.point', 'Expected a [longitude, latitude] coordinate.');
+  });
+  features(input.ways, 'ways', (way, path) => {
+    requireField(Array.isArray(way.nodes) && way.nodes.length >= 2, path + '.nodes', 'Expected at least two node IDs.');
+    for (const [i, id] of way.nodes.entries()) {
+      requireField(typeof id === 'string' && ids.has(id), `${path}.nodes[${i}]`, 'Expected an existing node ID.');
+    }
+    requireField(record(way.tags), path + '.tags', 'Expected a string-valued object.');
+    for (const [tag, value] of Object.entries(way.tags)) {
+      requireField(typeof value === 'string', path + '.tags.' + tag, 'Expected a string.');
+    }
+  });
+  features(input.buildings, 'buildings', (building, path) => {
+    const { heightSource, heightM } = building;
+    requireField(heightSource === 'unknown' || heightSource === 'height' || heightSource === 'levels',
+      path + '.heightSource', 'Expected height, levels or unknown.');
+    requireField(heightSource === 'unknown' ? heightM === null
+      : typeof heightM === 'number' && Number.isFinite(heightM) && heightM > 0,
+    path + '.heightM', heightSource === 'unknown' ? 'Expected null.' : 'Expected a positive finite height.');
+    requireField(Array.isArray(building.polygons) && building.polygons.length > 0,
+      path + '.polygons', 'Expected at least one footprint polygon.');
+    for (const [i, polygon] of building.polygons.entries()) {
+      const field = `${path}.polygons[${i}]`;
+      requireField(record(polygon), field, 'Expected a polygon object.');
+      requireField(ring(polygon.outer), field + '.outer', 'Expected a closed ring of coordinates.');
+      requireField(Array.isArray(polygon.holes), field + '.holes', 'Expected an array of rings.');
+      for (const [j, hole] of polygon.holes.entries()) {
+        requireField(ring(hole), `${field}.holes[${j}]`, 'Expected a closed ring of coordinates.');
+      }
+    }
+  });
+  return (input.osmBaseAt === undefined ? { ...input, osmBaseAt } : input) as unknown as Area;
 }
 
 /** Count explicit heights, estimates from levels, and missing heights separately. */
@@ -113,6 +171,10 @@ export function buildingHeightStats(area: Area) {
   return { total, ...counts, explicitShare: total === 0 ? null : counts.height / total };
 }
 
+export function buildingHeightDescription({ total, unknown }: ReturnType<typeof buildingHeightStats>): string {
+  return `${unknown} of ${total} buildings have no usable height.`;
+}
+
 const walkClasses = new Set(['footway', 'path', 'pedestrian', 'steps', 'living_street', 'residential',
   'service', 'unclassified', 'tertiary', 'tertiary_link', 'secondary', 'secondary_link',
   'primary', 'primary_link', 'track', 'road', 'bridleway']);
@@ -121,9 +183,10 @@ const publicAccess = new Set(['yes', 'designated', 'permissive', 'official']);
 export function walkAllowed(tags: WalkWay['tags']): boolean {
   if (!tags.highway || ['construction', 'proposed', 'motorway', 'motorway_link', 'raceway'].includes(tags.highway)) return false;
   if (tags.indoor === 'yes' || tags.highway === 'corridor' || tags.highway === 'elevator') return false;
-  if (tags.foot && tags.foot !== 'use_sidepath') return publicAccess.has(tags.foot) && tags.area !== 'yes';
+  if (tags.area === 'yes' && tags.highway !== 'pedestrian') return false;
+  if (tags.foot && tags.foot !== 'use_sidepath') return publicAccess.has(tags.foot);
   return tags.foot !== 'use_sidepath' && (!tags.access || publicAccess.has(tags.access))
-    && tags.area !== 'yes' && walkClasses.has(tags.highway);
+    && walkClasses.has(tags.highway);
 }
 
 export function osmHeight(tags: WalkWay['tags']): Pick<Building, 'heightM' | 'heightSource'> {

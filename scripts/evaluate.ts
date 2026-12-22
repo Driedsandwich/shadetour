@@ -79,6 +79,7 @@ const results = instants.map((instant, i) => {
   let noRoute = 0;
   for (const [from, to] of pairs) {
     const comparison = compareRoutes(exposure, from, to);
+    if (comparison.status === 'no-comparison') throw new Error(comparison.message);
     if (comparison.status === 'no-route') {
       noRoute++;
       continue;

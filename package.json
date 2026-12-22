@@ -1,0 +1,19 @@
+{
+  "name": "walking-shade",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "0BSD",
+  "engines": { "node": "22.x" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "shade": "node --disable-warning=ExperimentalWarning --experimental-strip-types src/cli.ts",
+    "evaluate": "node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/evaluate.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.3",
+    "typescript": "5.9.3",
+    "vitest": "4.0.18"
+  }
+}

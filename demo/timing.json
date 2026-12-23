@@ -1,0 +1,151 @@
+[
+ {
+  "id": "S01",
+  "title": "Thirty-six more metres, 877 fewer in the sun",
+  "voice": 13.76,
+  "seconds": 15.16,
+  "text": "Noon in July, in Midtown Manhattan. The shortest walk has one thousand one hundred and fifty-three metres in the sun. This one is thirty-six metres longer and has two hundred and seventy-six.",
+  "sentences": [
+   {
+    "text": "Noon in July, in Midtown Manhattan.",
+    "t0": 0.0,
+    "t1": 2.9
+   },
+   {
+    "text": "The shortest walk has one thousand one hundred and fifty-three metres in the sun.",
+    "t0": 3.22,
+    "t1": 8.23
+   },
+   {
+    "text": "This one is thirty-six metres longer and has two hundred and seventy-six.",
+    "t0": 8.55,
+    "t1": 13.44
+   }
+  ]
+ },
+ {
+  "id": "S02",
+  "title": "Each route becomes a straight bar",
+  "voice": 13.65,
+  "seconds": 15.05,
+  "text": "I stretched both routes into straight bars at the same scale. Light is sun, dark is shade, in walking order. You can compare them without reading the map. Point at a piece and it lights up on the street.",
+  "sentences": [
+   {
+    "text": "I stretched both routes into straight bars at the same scale.",
+    "t0": 0.0,
+    "t1": 3.75
+   },
+   {
+    "text": "Light is sun, dark is shade, in walking order.",
+    "t0": 4.07,
+    "t1": 7.13
+   },
+   {
+    "text": "You can compare them without reading the map.",
+    "t0": 7.45,
+    "t1": 10.11
+   },
+   {
+    "text": "Point at a piece and it lights up on the street.",
+    "t0": 10.43,
+    "t1": 13.33
+   }
+  ]
+ },
+ {
+  "id": "S03",
+  "title": "The shadows move with the time",
+  "voice": 12.67,
+  "seconds": 14.07,
+  "text": "Now I move the time. The page works out where the sun is and where each building throws its shadow, and both bars change. Sometimes there is no better way, and it says so.",
+  "sentences": [
+   {
+    "text": "Now I move the time.",
+    "t0": 0.0,
+    "t1": 1.66
+   },
+   {
+    "text": "The page works out where the sun is and where each building throws its shadow, and both bars change.",
+    "t0": 1.98,
+    "t1": 8.79
+   },
+   {
+    "text": "Sometimes there is no better way, and it says so.",
+    "t0": 9.11,
+    "t1": 12.35
+   }
+  ]
+ },
+ {
+  "id": "S04",
+  "title": "An ordinary walk gains less",
+  "voice": 16.04,
+  "seconds": 17.44,
+  "text": "That first walk is one of the best here. Across two hundred random pairs at the same hour, the median walk avoided one hundred and forty-three metres of sun for eleven extra metres. Thirty-five of them had nothing to gain.",
+  "sentences": [
+   {
+    "text": "That first walk is one of the best here.",
+    "t0": 0.0,
+    "t1": 2.39
+   },
+   {
+    "text": "Across two hundred random pairs at the same hour, the median walk avoided one hundred and forty-three metres of sun for eleven extra metres.",
+    "t0": 2.71,
+    "t1": 12.71
+   },
+   {
+    "text": "Thirty-five of them had nothing to gain.",
+    "t0": 13.03,
+    "t1": 15.72
+   }
+  ]
+ },
+ {
+  "id": "S05",
+  "title": "A second program gave the same shadows",
+  "voice": 13.67,
+  "seconds": 15.07,
+  "text": "I checked the shadows with a separate Python program and other libraries. Both agreed at all three hundred and eighty-four street points, at each of four times. They use the same building data.",
+  "sentences": [
+   {
+    "text": "I checked the shadows with a separate Python program and other libraries.",
+    "t0": 0.0,
+    "t1": 4.8
+   },
+   {
+    "text": "Both agreed at all three hundred and eighty-four street points, at each of four times.",
+    "t0": 5.12,
+    "t1": 11.05
+   },
+   {
+    "text": "They use the same building data.",
+    "t0": 11.37,
+    "t1": 13.35
+   }
+  ]
+ },
+ {
+  "id": "S06",
+  "title": "What the model leaves out",
+  "voice": 12.52,
+  "seconds": 13.92,
+  "text": "It leaves out trees, clouds and heat from walls. Twelve percent of the buildings have no height on the map, so they cast no shadow here. I have not compared it with shadows on the street.",
+  "sentences": [
+   {
+    "text": "It leaves out trees, clouds and heat from walls.",
+    "t0": 0.0,
+    "t1": 3.5
+   },
+   {
+    "text": "Twelve percent of the buildings have no height on the map, so they cast no shadow here.",
+    "t0": 3.82,
+    "t1": 8.98
+   },
+   {
+    "text": "I have not compared it with shadows on the street.",
+    "t0": 9.3,
+    "t1": 12.2
+   }
+  ]
+ }
+]

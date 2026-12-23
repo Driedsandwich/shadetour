@@ -27,7 +27,7 @@ const endpoints = ['--from', Object.values(coordinate([0, 0])).join(','),
   '--to', Object.values(coordinate([200, 0])).join(',')];
 const instant = '2026-08-01T13:00:00Z';
 function withArea(data: unknown, run: (path: string) => void) {
-  const directory = mkdtempSync(join(tmpdir(), 'walking-shade-test-'));
+  const directory = mkdtempSync(join(tmpdir(), 'shadetour-test-'));
   const path = join(directory, 'area.json');
   try {
     if (data !== undefined) writeFileSync(path, typeof data === 'string' ? data : JSON.stringify(data));

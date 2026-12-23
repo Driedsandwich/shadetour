@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 const origin = 'http://127.0.0.1:4173';
-const prefix = '/verification/walking-shade/';
+const prefix = '/verification/shadetour/';
 
 export default defineConfig({
   testDir: './e2e',

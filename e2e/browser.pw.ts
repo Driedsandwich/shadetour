@@ -31,7 +31,7 @@ test('opens the computed example under a subfolder and remains functional with z
   const assets = requests.slice(1);
   for (const request of assets) {
     expect(new URL(request).origin).toBe(new URL(baseURL!).origin);
-    expect(new URL(request).pathname).toMatch(/^\/verification\/walking-shade\/assets\/[^/]+\.(css|js)$/);
+    expect(new URL(request).pathname).toMatch(/^\/verification\/shadetour\/assets\/[^/]+\.(css|js)$/);
   }
   expect(assets.map((request) => request.slice(-3)).sort()).toEqual(['.js', 'css']);
 
@@ -199,7 +199,7 @@ test('says so when only routes more than 10% longer have less sun', async ({ pag
   await page.locator('#start').selectOption({ label: '6th Avenue & West 36th Street' });
   await page.locator('#end').selectOption({ label: '6th Avenue & West 45th Street' });
   await page.locator('#compare').click();
-  await expect(page.locator('#status')).toHaveText('No route up to 10% longer has less direct sun. Longer ones are in Route details.');
+  await expect(page.locator('#status')).toHaveText('Found no route up to 10% longer with less direct sun. Longer ones are in Route details.');
   await expect(page.locator('#shortest-bar .exposure')).toHaveText('442 m in direct sun');
   await expect(page.locator('#shadier-bar')).toBeHidden();
   await page.locator('#route-details > summary').click();

@@ -286,7 +286,7 @@ out('B03',totals);
 JS
 ```
 
-For P01 and P07–P10, run `npm run build` and start `npm run preview -- --base /verification/walking-shade/` in another shell. Then run the browser probe from the repository root.
+For P01 and P07–P10, run `npm run build` and start `npm run preview -- --base /verification/shadetour/` in another shell. Then run the browser probe from the repository root.
 
 ```sh
 node --disable-warning=ExperimentalWarning --experimental-strip-types --input-type=module <<'JS'

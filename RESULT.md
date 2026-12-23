@@ -30,6 +30,15 @@ The first captures left a wide blank strip beside the mapped area and pushed the
 
 At 15:00 the interaction capture highlights the same shade section on the alternative bar and the map, from 400.4 m to 479.3 m along the walk.
 
+### Figures used in the project description
+
+These come from the page's corner list and the engine at 12:00 EDT on July 21, 2026.
+
+| Walk | Shortest: length / sun | Alternatives found: length / sun |
+| --- | --- | --- |
+| 6th Avenue & West 45th Street to East 36th Street & Park Avenue | 1,336.8 / 1,152.6 m | 1,354.6 / 356.2 m and 1,372.9 / 275.8 m |
+| 6th Avenue & West 36th Street to 6th Avenue & West 45th Street | 730.7 / 441.7 m | 1,086.2 / 244.3 m, beyond the 10% limit of 803.8 m |
+
 ## Earlier engine and command-line results
 
 The bundled Midtown Manhattan extract covers 40.7480° to 40.7588° N and 73.9925° to 73.9783° W, about 1.2 × 1.2 km. It was fetched at 2026-12-22 03:07:56 UTC from an OpenStreetMap snapshot dated 2026-12-22 03:06:44 UTC. © OpenStreetMap contributors, ODbL. [Open Database License 1.0](data/ODbL-1.0.txt)

@@ -159,7 +159,7 @@ export default {
 
     await at(2, -0.5);
     await walk(api, '6th Avenue & West 36th Street', '6th Avenue & West 45th Street');
-    await api.page.getByText('No route up to 10% longer has less direct sun.').waitFor({ state: 'visible', timeout: 2000 });
+    await api.page.getByText('Found no route up to 10% longer with less direct sun.').waitFor({ state: 'visible', timeout: 2000 });
     await at(3, -0.4);
     await zoom(api, '#status', 1.72);
   },

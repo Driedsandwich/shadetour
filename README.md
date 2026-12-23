@@ -1,6 +1,6 @@
-# Walking Shade
+# Shadetour
 
-Walking Shade compares pedestrian routes by length, estimated walking time, and metres in direct sun. The browser app, TypeScript engine, and CLI use a bundled Midtown Manhattan street and building extract. There are no runtime packages, credentials, paid services, or telemetry.
+Shadetour compares pedestrian routes by length, estimated walking time, and metres in direct sun. The browser app, TypeScript engine, and CLI use a bundled Midtown Manhattan street and building extract. There are no runtime packages, credentials, paid services, or telemetry.
 
 ## Browser app
 
@@ -104,6 +104,8 @@ The 200 seeded endpoint pairs were drawn from the largest connected component an
 
 Joining same-side sidewalks changed the graph from 2,391 to 2,381 vertices, from 2,781 to 2,769 edges, and from 2,322 to 2,312 vertices in its largest component. That changed the seeded sample. Avoiding footprints changed some sidewalk distances and sun estimates at 09:00, 12:00 and 15:00. All 800 comparisons routed. The step-by-step reruns identify which values changed with each fix. [Evaluation and verification](RESULT.md)
 
-The documented browser example runs at 12:00 EDT on July 21, 2026, from **41st Street & 5th Avenue** to **5th Avenue & East 34th Street & West 34th Street**. Its shortest route is **559.5 m** with **159.4 m** in modeled direct sun, the same as the previous run. The sampled weights found no shadier route for this pair. [Corner example verification](RESULT.md)
+The page opens at 12:00 EDT on July 21, 2026, from **6th Avenue & West 45th Street** to **East 36th Street & Park Avenue**. The shortest route is 1,337 m with 1,153 m in modeled direct sun. The route shown beside it is 1,373 m with 276 m in sun.
+
+An earlier browser example runs at 12:00 EDT on July 21, 2026, from **41st Street & 5th Avenue** to **5th Avenue & East 34th Street & West 34th Street**. Its shortest route is **559.5 m** with **159.4 m** in modeled direct sun, the same as the previous run. The sampled weights found no shadier route for this pair. [Corner example verification](RESULT.md)
 
 See [LIMITS.md](LIMITS.md) for modeling assumptions and [REVIEW.md](REVIEW.md) for the footprint audit.

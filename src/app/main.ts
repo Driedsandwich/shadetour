@@ -161,7 +161,7 @@ function resultText(state: AppState): string {
       const shade = avoided < 0.5 ? 'under 1 m less sun' : formatMetres(avoided) + ' m less sun';
       return walking + ', ' + shade + '.';
     }
-    return 'No route up to 10% longer has less direct sun. Longer ones are in Route details.';
+    return 'Found no route up to 10% longer with less direct sun. Longer ones are in Route details.';
   }
   if (state.status === 'no-finding' && state.reason === 'shortest-best') {
     return 'No route with less direct sun was found.';

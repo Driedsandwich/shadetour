@@ -84,6 +84,8 @@ The same 200 seeded random start/end pairs were used at each time within a run. 
 | 15:00 | 19.0 / 101.2 / 223.8 | 0.9 / 13.2 / 34.1 | 36 | 0 |
 | 17:00 | 0.0 / 46.5 / 114.8 | 0.0 / 8.5 / 31.9 | 52 | 0 |
 
+At 12:00 the two largest savings were 652.6 and 894.3 m. The page's first example saves 877 m, so one pair in 200 did as well.
+
 All 800 route comparisons completed. The baseline rerun reproduced every previously published quartile and route count. The complete old and new values are listed together in the README. [Evaluation changes](README.md#evaluation-on-july-21-2026)
 
 The intermediate run with same-side joining alone changed the graph and the list of vertices used by the seeded sampler. Its numbers below isolate that step. Enabling footprint avoidance on top of joining then altered the listed cells at 09:00, 12:00 and 15:00. At 15:00 the extra-distance Q1 changed from 0.8 to 0.9 m and the no-gain count fell from 37 to 36. At 17:00 the sidewalk joining step accounts for every change. The run with both geometry fixes and the original nearest-pair policy produced the same results as the final run, so the connected-snap retry did not change these seeded figures.

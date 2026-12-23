@@ -93,7 +93,7 @@ python3 scripts/crosscheck/crosscheck.py points.json
 
 ## Evaluation on July 21, 2026
 
-The 200 seeded endpoint pairs were drawn from the largest connected component and compared at each local time. The table lists the previously published values followed by the rerun. Distances are Q1, median and Q3 in metres. Each alternative could add up to 10% to the shortest distance.
+The 200 seeded endpoint pairs were drawn from the largest connected component and compared at each local time. The table lists the previously published values followed by the rerun. Distances are Q1, median and Q3 in metres. Each alternative could add up to 10% to the shortest distance, the same limit the page uses for its second bar.
 
 | New York time | Sun avoided, old → new | Extra distance, old → new | No gain, old → new |
 | --- | --- | --- | ---: |

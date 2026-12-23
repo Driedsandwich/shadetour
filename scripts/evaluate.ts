@@ -1,13 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { cpus } from 'node:os';
 import { performance } from 'node:perf_hooks';
-import { buildNetwork, buildingHeightStats, compareRoutes, exposureAt, loadArea } from '../src/core/index.ts';
+import { buildNetwork, buildingHeightStats, compareRoutes, exposureAt, loadArea, MAX_EXTRA_FRACTION, selectWithinDetour } from '../src/core/index.ts';
 import type { GeoPoint, Network } from '../src/core/index.ts';
-import { selectWithinDetour } from './evaluation-selection.ts';
 
 const seed = 20260721;
 const pairCount = 200;
-const maxExtraFraction = 0.10;
+const maxExtraFraction = MAX_EXTRA_FRACTION;
 const localTimes = ['09:00', '12:00', '15:00', '17:00'];
 const instants = localTimes.map((time) => new Date(`2026-07-21T${time}:00-04:00`));
 const area = loadArea(JSON.parse(await readFile(new URL('../data/area.json', import.meta.url), 'utf8')));
@@ -91,7 +90,7 @@ const results = instants.map((instant, i) => {
     avoided.push(saving);
     detour.push(Math.max(0, selected.lengthM - shortest.lengthM));
   }
-  return { local: localTimes[i], utc: instant.toISOString(), sunAvoidedM: quartiles(avoided), extraDistanceM: quartiles(detour), noGain, noRoute };
+  return { local: localTimes[i], utc: instant.toISOString(), sunAvoidedM: quartiles(avoided), largestSunAvoidedM: avoided.slice(-2), extraDistanceM: quartiles(detour), noGain, noRoute };
 });
 
 const warmup = 12;

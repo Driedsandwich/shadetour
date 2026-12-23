@@ -193,6 +193,19 @@ test('shows height coverage, solar position and route modeling distances on the 
   await expect(page.getByRole('columnheader', { name: /^Inside footprints \(m\)$/i })).toBeVisible();
 });
 
+test('says so when only routes more than 10% longer have less sun', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.locator('#status')).toHaveText('36 m farther, 877 m less sun.');
+  await page.locator('#start').selectOption({ label: '6th Avenue & West 36th Street' });
+  await page.locator('#end').selectOption({ label: '6th Avenue & West 45th Street' });
+  await page.locator('#compare').click();
+  await expect(page.locator('#status')).toHaveText('No route up to 10% longer has less direct sun. Longer ones are in Route details.');
+  await expect(page.locator('#shortest-bar .exposure')).toHaveText('442 m in direct sun');
+  await expect(page.locator('#shadier-bar')).toBeHidden();
+  await page.locator('#route-details > summary').click();
+  await expect(page.locator('#route-rows tr')).toHaveCount(2);
+});
+
 test('shares the route scale and highlights a section at 15:00 with pointer and keyboard', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('./');
@@ -207,6 +220,11 @@ test('shares the route scale and highlights a section at 15:00 with pointer and 
   expect(await ratio(shortest)).toBeCloseTo(1336.8 / 1500, 3);
   expect(await ratio(shadier)).toBeCloseTo(1372.9 / 1500, 3);
   const before = await page.locator('#shadows').getAttribute('d');
+
+  // A route with less sun exists at 13:45, but it is 27% longer. The second bar stays within 10%.
+  await slider.fill('825');
+  await expect(page.locator('#status')).toHaveText('14 m farther, 348 m less sun.');
+  expect(await ratio(shortest)).toBeCloseTo(1336.8 / 1500, 3);
 
   await slider.fill('900');
   await expect(page.locator('#status')).toHaveText('39 m farther, 549 m less sun.');

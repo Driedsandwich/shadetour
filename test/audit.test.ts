@@ -4,7 +4,7 @@ import { osmHeight } from '../src/core/area.ts';
 import { buildNetwork, buildShadowIndex, compareRoutes, exposureForSun } from '../src/core/index.ts';
 import type { ExposureSnapshot, WalkingRoute } from '../src/core/index.ts';
 import { orientPolygon, shadowPolygons } from '../src/app/shadow-polygons.ts';
-import { selectWithinDetour } from '../scripts/evaluation-selection.ts';
+import { selectWithinDetour } from '../src/core/select.ts';
 import { area, boxRing, building, coordinate, daylight, noRoute, way } from './fixtures.ts';
 
 function comparison(...args: Parameters<typeof compareRoutes>) {

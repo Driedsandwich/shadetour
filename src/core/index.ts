@@ -8,6 +8,7 @@ export { buildNetwork } from './graph.ts';
 export type { Arc, Direction, Edge, Network, Side } from './graph.ts';
 export { compareRoutes, NO_KNOWN_HEIGHTS, SHADE_WEIGHTS, WALK_METRES_PER_SECOND, WINTER_WEIGHTS } from './route.ts';
 export type { RouteComparison, RouteLeg, RouteMode, RouteOptions, SnappedPoint, WalkingRoute } from './route.ts';
+export { MAX_EXTRA_FRACTION, selectWithinDetour } from './select.ts';
 export { buildShadowIndex, LOW_SUN_WARNING } from './shadows.ts';
 export type { Caster, MetricBounds, ShadowIndex } from './shadows.ts';
 export { sun, solarDateSupported, SOLAR_DATE_MESSAGE } from './sun.ts';

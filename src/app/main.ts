@@ -4,7 +4,7 @@ import licence from '../../data/ODbL-1.0.txt?raw';
 import { createController } from './controller.ts';
 import type { AppAction, AppState } from './controller.ts';
 import type { AppRoute, Catalogue, Comparison, Endpoint, RouteInput, Scene } from './state.ts';
-import { LOW_SUN_WARNING, solarDescription } from '../core/index.ts';
+import { LOW_SUN_WARNING, selectWithinDetour, solarDescription } from '../core/index.ts';
 import type { ExposurePiece } from '../core/index.ts';
 import { distanceStep, drawAxis, drawBar, formatMetres, formatOffset } from './route-chart.ts';
 import { createMapView } from './map-view.ts';
@@ -105,10 +105,10 @@ function routeRow(label: string, route: AppRoute): HTMLTableRowElement {
   return row;
 }
 
-function mostShade(comparison: Comparison | null): AppRoute | undefined {
-  return comparison?.alternatives.reduce<AppRoute | undefined>(
-    (best, route) => !best || route.sunM < best.sunM ? route : best, undefined,
-  );
+function lessSun(comparison: Comparison | null): AppRoute | undefined {
+  if (!comparison) return undefined;
+  const selected = selectWithinDetour(comparison.shortest, comparison.alternatives);
+  return selected === comparison.shortest ? undefined : selected;
 }
 
 function highlightSegment(route: AppRoute | null, piece: ExposurePiece | null): void {
@@ -121,7 +121,7 @@ function highlightSegment(route: AppRoute | null, piece: ExposurePiece | null): 
 function drawRoutes(comparison: Comparison | null, resetView: boolean): void {
   const focused = document.activeElement;
   const hadBarFocus = shortestBar.contains(focused) || shadierBar.contains(focused);
-  const alternative = mostShade(comparison);
+  const alternative = lessSun(comparison);
   mapView.drawRoutes(comparison?.shortest, alternative, resetView);
   highlightSegment(null, null);
 
@@ -153,7 +153,7 @@ function drawRoutes(comparison: Comparison | null, resetView: boolean): void {
 function resultText(state: AppState): string {
   if (state.status === 'result') {
     const { shortest } = state.comparison;
-    const alternative = mostShade(state.comparison);
+    const alternative = lessSun(state.comparison);
     if (alternative) {
       const extra = alternative.lengthM - shortest.lengthM;
       const avoided = shortest.sunM - alternative.sunM;
@@ -161,6 +161,7 @@ function resultText(state: AppState): string {
       const shade = avoided < 0.5 ? 'under 1 m less sun' : formatMetres(avoided) + ' m less sun';
       return walking + ', ' + shade + '.';
     }
+    return 'No route up to 10% longer has less direct sun. Longer ones are in Route details.';
   }
   if (state.status === 'no-finding' && state.reason === 'shortest-best') {
     return 'No route with less direct sun was found.';

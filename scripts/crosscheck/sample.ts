@@ -10,8 +10,8 @@ const samples = times.map((time) => {
   const result = exposureAt(network, new Date(time));
   const points: [number, number, boolean][] = [];
   network.edges.forEach((edge, index) => {
-    // Every seventh street edge, without covered ways or footprints of unknown height.
-    if (index % 7 || edge.covered || (result.edges[index].unverifiedFootprintM ?? 0) > 0) return;
+    // Every seventh street edge, without covered ways.
+    if (index % 7 || edge.covered) return;
     const pieces = result.edges[index].pieces;
     if (!pieces.length) return;
     const middle = pieces.length >> 1;

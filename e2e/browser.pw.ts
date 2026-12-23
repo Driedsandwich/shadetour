@@ -87,7 +87,7 @@ test('opens the computed example under a subfolder and remains functional with z
   await expect(end).toHaveValue('42437644');
   await expect(shortest.getByRole('cell').nth(0)).toHaveText('559.5');
 
-  // Post two work requests synchronously, forcing a worker replacement before a reply can render.
+  // Move through two times synchronously and verify the latest requested time renders.
   await slider.evaluate((input: HTMLInputElement) => {
     for (const minute of ['390', '735']) {
       input.value = minute;
@@ -238,3 +238,149 @@ test('shares the route scale and highlights a section at 15:00 with pointer and 
   await expect(slider).toBeVisible();
   await expect(page.locator('#compare')).toBeVisible();
 });
+
+test('fits both exposure-coloured routes and can switch to the whole area', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('./');
+  await expect(page.getByRole('heading', { name: 'Metres in the sun' })).toBeVisible();
+  await expect(page.getByText('Start on the left, end on the right.')).toHaveCount(1);
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'result');
+
+  const map = page.locator('#map');
+  const comparison = page.locator('.comparison');
+  expect((await map.boundingBox())!.width / (await comparison.boundingBox())!.width).toBeCloseTo(0.4, 2);
+  const focused = (await map.getAttribute('viewBox'))!;
+  const toggle = page.getByRole('button', { name: 'Whole area' });
+  await toggle.press('Space');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  const whole = (await map.getAttribute('viewBox'))!;
+  expect(Number(whole.split(' ')[2])).toBeGreaterThan(Number(focused.split(' ')[2]));
+  await toggle.press('Space');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(map).toHaveAttribute('viewBox', focused);
+
+  const geometry = await map.evaluate((svg: SVGSVGElement) => {
+    const style = (selector: string) => getComputedStyle(svg.querySelector(selector)!);
+    const extent = (selector: string) => svg.querySelector<SVGPathElement>(selector)!.getBBox();
+    const { x, y, width, height } = svg.viewBox.baseVal;
+    const routes = ['#shortest', '#shadier'].map((id) => {
+      const bounds = extent(id + ' .route-casing');
+      return {
+        fits: bounds.x > x && bounds.y > y && bounds.x + bounds.width < x + width
+          && bounds.y + bounds.height < y + height,
+        sun: style(id + ' .route-sun').stroke,
+        shade: style(id + ' .route-shade').stroke,
+        sunLength: svg.querySelector<SVGPathElement>(id + ' .route-sun')!.getTotalLength(),
+        shadeLength: svg.querySelector<SVGPathElement>(id + ' .route-shade')!.getTotalLength(),
+        length: svg.querySelector<SVGPathElement>(id + ' .route-casing')!.getTotalLength(),
+      };
+    });
+    return { routes, mask: style('#shadier').maskImage, dash: style('#alternative-dash-line').strokeDasharray,
+      sun: getComputedStyle(document.querySelector('.swatch.sun')!).backgroundColor };
+  });
+  for (const route of geometry.routes) {
+    expect(route.fits).toBe(true);
+    expect(route.sun).toBe(geometry.sun);
+    expect(route.shade).not.toBe(route.sun);
+    expect(route.sunLength).toBeGreaterThan(0);
+    expect(route.shadeLength).toBeGreaterThan(0);
+    expect(Math.abs(route.sunLength + route.shadeLength - route.length)).toBeLessThan(1);
+  }
+  expect(geometry.routes[0].shade).toBe(geometry.routes[1].shade);
+  expect(geometry.mask).toContain('alternative-dashes');
+  expect(geometry.dash).not.toBe('none');
+  await expect(page.locator('#alternative-dash-line')).toHaveAttribute('d',
+    (await page.locator('#shadier .route-casing').getAttribute('d'))!);
+});
+
+test('keeps the last numbers visible and redraws shadows and the bars while the slider is held', async ({ page }) => {
+  await page.addInitScript(() => {
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (message: { type: string; input?: { minute: number } }) {
+      if (message.type === 'calculate' && message.input?.minute !== 720) {
+        window.setTimeout(() => post.call(this, message, {}), 300);
+      } else {
+        post.call(this, message, {});
+      }
+    };
+  });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('./');
+  const status = page.locator('#status');
+  const exposure = page.locator('#shortest-bar .exposure');
+  const overlay = page.locator('#shadows');
+  const slider = page.getByRole('slider');
+  await expect(status).toHaveText('36 m farther, 877 m less sun.');
+  const noon = (await overlay.getAttribute('d'))!;
+  const box = (await slider.boundingBox())!;
+  const point = (minute: number) => box.x + 10 + (box.width - 20) * (minute - 360) / 840;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(point(720), y);
+  await page.mouse.down();
+  await page.mouse.move(point(840), y);
+  await expect(slider).toHaveAttribute('aria-valuetext', '14:00 New York time');
+  await expect(status).toHaveText('36 m farther, 877 m less sun.');
+  await expect(exposure).toHaveText('1,153 m in direct sun');
+  await expect(overlay).toHaveAttribute('d', noon);
+  await expect(page.locator('#utc')).toContainText('2026-07-21T18:00:00.000Z');
+  await expect(overlay).not.toHaveAttribute('d', noon);
+  await expect(exposure).not.toHaveText('1,153 m in direct sun');
+  await page.mouse.move(point(900), y);
+  await expect(page.locator('#utc')).toContainText('2026-07-21T19:00:00.000Z');
+  await expect(exposure).toHaveText('673 m in direct sun');
+  await page.mouse.up();
+
+  await page.locator('#shortest-bar .bar-piece').first().focus();
+  await slider.evaluate((input: HTMLInputElement) => {
+    for (const minute of ['915', '930']) {
+      input.value = minute;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  });
+  await expect(page.locator('#utc')).toContainText('2026-07-21T19:30:00.000Z');
+  await expect(page.locator('#shortest-bar .bar-piece:focus')).toHaveCount(1);
+  await expect(page.locator('#segment-highlight')).toHaveAttribute('d', /^M/);
+});
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test('plays from 10:00 to 16:00 with motion preference ' + reducedMotion, async ({ page, context }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto('./', { waitUntil: 'load' });
+    const requests: string[] = [];
+    context.on('request', (request) => requests.push(request.url()));
+    const play = page.getByRole('button', { name: 'Play time' });
+    const slider = page.getByRole('slider');
+    await expect(page.locator('#shortest-bar')).toBeVisible();
+    await slider.evaluate((input) => {
+      const times: string[] = [];
+      input.dataset.playbackTimes = '';
+      new MutationObserver(() => {
+        const time = input.getAttribute('aria-valuetext')!.slice(0, 5);
+        if (time !== times.at(-1)) times.push(time);
+        input.dataset.playbackTimes = times.join(',');
+      }).observe(input, { attributes: true, attributeFilter: ['aria-valuetext'] });
+    });
+
+    await play.press('Enter');
+    await expect(page.getByRole('button', { name: 'Pause time' })).toBeFocused();
+    await expect(slider).toHaveAttribute('aria-valuetext', '10:00 New York time');
+    await expect(slider).toHaveAttribute('aria-valuetext', '16:00 New York time', { timeout: 8000 });
+    await expect(page.locator('#utc')).toContainText('2026-07-21T20:00:00.000Z');
+    await expect(play).toBeFocused();
+    const times = (await slider.getAttribute('data-playback-times'))!.split(',');
+    expect(times[0]).toBe('10:00');
+    expect(times.at(-1)).toBe('16:00');
+    if (reducedMotion === 'reduce') {
+      expect(times).toEqual(['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00']);
+    } else {
+      expect(times).toContain('10:15');
+      expect(times.length).toBeGreaterThanOrEqual(20);
+      await play.press('Enter');
+      await page.getByRole('button', { name: 'Pause time' }).press('Enter');
+      await expect(play).toBeFocused();
+      await slider.press('ArrowRight');
+      await expect(page.locator('#utc')).toContainText('2026-07-21T14:15:00.000Z');
+    }
+    expect(requests).toEqual([]);
+  });
+}

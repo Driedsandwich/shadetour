@@ -2,28 +2,35 @@
 
 ## Shadetour page
 
-The opening example walks from 6th Avenue & West 45th Street to East 36th Street & Park Avenue on 21 July 2026 at 12:00 in New York. The engine gives 1,153 m in direct sun on the 1,337 m shortest route and 276 m in direct sun on the 1,373 m alternative. The comparison shows the alternative with the least modeled direct sun. Its trade is 36 m farther for 877 m less sun. Route details retains both alternatives and their measurements.
+The bars and map routes use saturated amber for sun and hatched deep blue for shade. The map takes 40 percent of the desktop comparison and opens around both routes. A whole-area toggle gives the wider view. Light grey buildings and softened blue shadows leave the solid and dashed route traces prominent.
+
+The time slider keeps the last completed comparison visible while the worker updates the map and bars together. Playback runs from 10:00 to 16:00 in about six seconds. With reduced motion, it advances in hourly steps without animation.
 
 ### Verification
 
 | Check | Passed | Failed |
 | --- | ---: | ---: |
 | Strict TypeScript check | 1 | 0 |
-| Unit tests | 106 | 0 |
+| Unit tests across eight files | 106 | 0 |
 | Production build | 1 | 0 |
-| Chromium browser tests | 7 | 0 |
+| Chromium browser tests | 11 | 0 |
 
-The browser tests exercised the built page at a subfolder, confirmed zero requests after loading and checked all 57 time steps. The time sweep measured a median of 35.8 ms and a maximum of 91.4 ms from input dispatch to DOM update. The browser checks also covered pointer and keyboard highlighting, forced colours, reduced motion and zero horizontal overflow at 390 px with both disclosures open.
+The Chromium suite exercised all 57 slider positions and observed zero network requests after loading. It also checked the whole-area toggle, exposure colours and route geometry, updates during a held drag, keyboard focus across redraws, forced colours and both playback modes. All seven existing browser tests passed alongside four new tests. The build emitted its JavaScript chunk-size advisory.
 
-The build reported a size advisory for the bundled JavaScript.
+### Screenshot review
 
-### Capture review
+The first captures left a wide blank strip beside the mapped area and pushed the time controls below the desktop first view. The revised map frame limits space outside the data, and tighter vertical spacing brings the slider, playback button and help into view. The mobile map title and whole-area toggle fit on one line.
 
-- The first captures clipped the slider at 720 px and let the native corner lists overflow at 390 px. Constrained the lists and tightened the desktop layout.
-- The next captures showed a wrapped attribution link, a long trade line on mobile and weak separation between buildings and shadows. Shortened the link label and trade line, aligned route lengths with the bars and strengthened shadow contrast.
-- Reviewed the four retaken PNGs. They show the 1280×720 first view, the 1280 px full page, the 390 px full page and the 15:00 comparison with one shade section highlighted on the map.
+| Capture | Dimensions |
+| --- | --- |
+| `first-view-1280x720.png` | 1280 × 720 |
+| `full-page-1280.png` | 1280 × 847 |
+| `full-page-390.png` | 390 × 1589 |
+| `15-00-bar-highlight.png` | 1280 × 720 |
 
-## Engine and command-line results
+At 15:00 the interaction capture highlights the same shade section on the alternative bar and the map, from 400.4 m to 479.3 m along the walk.
+
+## Earlier engine and command-line results
 
 The bundled Midtown Manhattan extract covers 40.7480° to 40.7588° N and 73.9925° to 73.9783° W, about 1.2 × 1.2 km. It was fetched at 2026-12-22 03:07:56 UTC from an OpenStreetMap snapshot dated 2026-12-22 03:06:44 UTC. © OpenStreetMap contributors, ODbL. [Open Database License 1.0](data/ODbL-1.0.txt)
 
@@ -111,7 +118,7 @@ At **12:00 EDT on July 21, 2026** (16:00 UTC), the documented browser example we
 
 The separate reported pair of figures, **1,344 m with 927 m in sun** and **1,351 m with 507 m in sun**, could not be tied to a route in the supplied snapshot. The checked-in example gives the 559.5 m result above. The verification tested all 7,310 ordered distinct pairs of the 86 selectable corners on the original graph at 12:00 EDT on July 21, 2026. No shortest route and sampled alternative matched the reported figures to the nearest metre. The check also considered repeated corner labels that the page normally deduplicates. The original corner labels, coordinates or command are needed to recompute that particular comparison.
 
-## Browser time steps
+## Earlier browser time steps
 
 Headless Chromium 161 ran through all 57 time steps from 06:00 through 20:00 on the summer example date with the building shadow overlay visible. Each step ran from committed slider input through the updated SVG and result state. The 95th percentile uses the nearest rank.
 
@@ -123,7 +130,7 @@ Headless Chromium 161 ran through all 57 time steps from 06:00 through 20:00 on 
 
 The worker total includes building shadows, street exposure, and the route comparison. Dispatch through DOM update includes worker messaging and the SVG update. Screen paint is outside the measurement. Playwright attaches the 57 individual measurements as `time-steps.csv`.
 
-## Verification
+## Earlier verification
 
 Commands ran with Node 22.24.0 and npm 11.20.0. Chromium 161 was installed with Playwright before the browser tests.
 

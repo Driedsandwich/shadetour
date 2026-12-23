@@ -2,22 +2,23 @@
 
 How much sun can I avoid on this walk, and how much farther would I walk?
 
-## Greyscale hierarchy
+## Comparison hierarchy
 
 - The direct-sun metres are the largest type. Total distance sits beside each result.
 - Read from the shortest route through the trade to the route with less sun.
-- Both bars start at zero. Their ends and the common axis show relative distance.
+- Both bars read from the start on the left to the end on the right. Their ends and the common axis show relative distance.
 - A solid line identifies the shortest route and a dashed line identifies the alternative.
-- Sun uses a light fill. Shade uses a darker fill with diagonal stripes.
+- Amber indicates sun. Deep blue and diagonal hatching indicate shade in the bars and along the map routes.
 - The map gives the bars a location. The time slider sits immediately below the comparison.
 
 ## Colour roles
 
-- White `#FFFFFF` is the page, sun fill and route casing.
-- Charcoal `#191F21` is primary type, the solid route and the highlight outline. `#4E5B5E` is supporting text.
-- Deep teal `#075B55` represents shade. It carries the dashed route, main action, links and focus. `#43837B` stripes the shade fill. `#86CEBC` marks a highlighted shade segment inside its charcoal outline.
-- Neutral `#F3F5F5` backs the trade and table heading. `#CFD6D6` separates groups. `#6E7C7E` defines controls, legend edges, map frame and scale.
-- The map uses `#F1F3F3` for ground, `#E1E6E5` for buildings, `#B4BFBD` for their outlines and `#737F7D` for shadows.
+- White `#FFFFFF` is the page, sunlit map ground and route casing. Cool neutral `#F3F4F6` backs the trade, table heading and the ground beyond the mapped area.
+- Saturated amber `#D17800` represents sun. Its fill is visible on white, and a charcoal border defines the bars.
+- Deep blue `#123867` represents shade and colours the main action, links and focus. The cool blue suggests the subject directly and is dark enough to separate shade from amber by lightness and keep white button text legible. Blue `#6987AE` hatches the shade pieces.
+- Charcoal `#191F21` is primary type, the route keys and the selection outline. Slate `#495461` is supporting text. `#D3D7DE` separates groups, and `#656E78` defines controls, the map frame and the scale.
+- Buildings use light grey `#E8EAEE` and a faint `#DEE2E8` outline. Building shadows use softened blue `#7F95B7` on white streets. The amber or deep-blue route strokes sit above both layers with white casings.
+- A selected map section gains a charcoal outline. Its core is amber for sun and light blue `#9FBEE8` for shade.
 
 ## Type and spacing
 
@@ -33,8 +34,9 @@ How much sun can I avoid on this walk, and how much farther would I walk?
 
 ## Contrast and interaction
 
-- Primary text on white is 16.68:1. Supporting text is 7.04:1 on white and 6.44:1 on the light surface. White on teal is 7.96:1.
-- Control edges on white are 4.33:1. The lightest shade stripe against sun is 4.40:1. Map shadows against buildings are 3.29:1. The highlighted shade against its outline is 9.19:1.
-- Tab to either bar. Arrow keys move between sections and Home or End jumps to either end. A high-contrast outline tracks the current section.
-- Forced colours use system colours for the route styles and stripes. Updates have no animation.
-
+- Primary and supporting text on white measure 16.68:1 and 7.71:1. Supporting text on the cool neutral measures 7.01:1. White on deep blue measures 11.75:1.
+- Control edges on white measure 5.18:1. Amber measures 3.28:1 against white and 3.58:1 against deep blue. Hatching measures 3.18:1 against the shade fill. Shadows measure 3.05:1 on the white street. The amber and light-blue highlight cores measure 5.08:1 and 8.74:1 against charcoal.
+- The map takes 40 percent of the desktop comparison. It opens around the two routes with a margin. The whole-area control switches to the data bounds. The dashed route uses one continuous dash pattern across changes between sun and shade.
+- Tab to either bar. Arrow keys move between sections and Home or End jumps to either end. The outline tracks the current section, and focus follows the distance along the route when a time change redraws the pieces.
+- The time slider updates the clock immediately. The map and comparison update together as the worker completes calculations. While a calculation runs, only the latest additional request is held. Play runs from 10:00 to 16:00 in about six seconds. Reduced motion uses hourly steps with no animation.
+- Forced colours use system colours for route lines, hatching, controls and focus.

@@ -9,7 +9,6 @@
   <body>
     <header class="masthead shell">
       <h1>Shadetour</h1>
-      <p>Compare sun and shade on a walk.</p>
     </header>
     <main class="shell">
       <noscript><p>Enable JavaScript to calculate routes and view the map.</p></noscript>
@@ -32,12 +31,13 @@
       <div class="comparison">
         <section class="results" aria-labelledby="result-heading">
           <div class="result-header">
-            <h2 id="result-heading">Sun exposure</h2>
+            <h2 id="result-heading">Metres in the sun</h2>
             <div class="legend">
               <span><i class="swatch sun" aria-hidden="true"></i>Sun</span>
               <span><i class="swatch shade" aria-hidden="true"></i>Shade</span>
             </div>
           </div>
+          <p id="bar-direction" hidden>Start on the left, end on the right.</p>
           <div id="shortest-bar" class="route-chart" hidden></div>
           <p id="status" role="status" aria-live="polite" aria-atomic="true">Preparing the bundled map…</p>
           <div id="shadier-bar" class="route-chart" hidden></div>
@@ -47,26 +47,44 @@
         </section>
 
         <figure id="map-figure" hidden>
-          <figcaption id="map-caption"></figcaption>
+          <figcaption>
+            <span id="map-caption"></span>
+            <button id="map-view" type="button" aria-pressed="false">Whole area</button>
+          </figcaption>
           <svg id="map" role="img" aria-labelledby="map-caption" aria-describedby="map-help">
             <defs>
               <clipPath id="map-clip"><rect id="map-bounds"></rect></clipPath>
+              <pattern id="map-shade-hatch" patternUnits="userSpaceOnUse" width="6" height="6">
+                <rect width="6" height="6"></rect>
+                <path d="M0 1H6"></path>
+              </pattern>
+              <mask id="alternative-dashes" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse">
+                <path id="alternative-dash-line" class="map-line"></path>
+              </mask>
             </defs>
             <g clip-path="url(#map-clip)">
+              <use href="#map-bounds" class="map-ground"></use>
               <path id="streets" fill="none" vector-effect="non-scaling-stroke"></path>
               <path id="shadows"></path>
               <path id="buildings" vector-effect="non-scaling-stroke"></path>
-              <path id="route-halo" class="map-line"></path>
-              <path id="shortest" class="map-line shortest-line"></path>
-              <path id="shadier" class="map-line shadier-line"></path>
+              <g id="shortest" class="map-route">
+                <path class="map-line route-casing"></path>
+                <path class="map-line route-sun"></path>
+                <path class="map-line route-shade"></path>
+              </g>
+              <g id="shadier" class="map-route" mask="url(#alternative-dashes)">
+                <path class="map-line route-casing"></path>
+                <path class="map-line route-sun"></path>
+                <path class="map-line route-shade"></path>
+              </g>
               <path id="segment-halo" class="map-line"></path>
               <path id="segment-highlight" class="map-line"></path>
             </g>
             <g id="start-marker" class="map-marker" pointer-events="none" hidden>
-              <circle r="15"></circle><text dx="-36" dy="16" text-anchor="end">Start</text>
+              <circle></circle><text>Start</text>
             </g>
             <g id="end-marker" class="map-marker" pointer-events="none" hidden>
-              <circle r="15"></circle><text dx="-36" dy="16" text-anchor="end">End</text>
+              <circle></circle><text>End</text>
             </g>
           </svg>
           <p id="height-coverage" hidden></p>
@@ -80,7 +98,10 @@
           <output id="local-time" for="time" aria-live="off"></output>
         </div>
         <div class="time-track">
-          <input id="time" type="range" form="route-input" aria-describedby="local-time time-help" disabled>
+          <div class="time-controls">
+            <button id="play-time" type="button" aria-label="Play time" title="Play time" disabled></button>
+            <input id="time" type="range" form="route-input" aria-describedby="local-time time-help" disabled>
+          </div>
           <div class="time-labels" aria-hidden="true"><span>Morning</span><span>Noon</span><span>Evening</span></div>
         </div>
         <div class="field date-field">

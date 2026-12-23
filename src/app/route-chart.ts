@@ -56,6 +56,8 @@ export function drawBar(
   scale: number,
   highlight: (piece: ExposurePiece | null) => void,
 ): void {
+  const focused = chart.querySelector<HTMLButtonElement>('.bar-piece:focus');
+  const focusedOffset = Number(focused?.dataset.offset);
   const heading = document.createElement('h3');
   heading.className = 'route-name';
   const key = document.createElement('span');
@@ -87,6 +89,7 @@ export function drawBar(
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'bar-piece ' + (piece.inSun ? 'sun' : 'shade');
+    button.dataset.offset = String((piece.startM + piece.endM) / 2);
     button.style.flexBasis = ((piece.endM - piece.startM) / route.lengthM * 100) + '%';
     button.tabIndex = index === 0 ? 0 : -1;
     button.setAttribute('aria-label', (piece.inSun ? 'Sun' : 'Shade') + ' from '
@@ -132,4 +135,8 @@ export function drawBar(
   });
   bar.append(...buttons);
   chart.replaceChildren(heading, metrics, bar);
+  if (focused) {
+    const index = route.pieces.findIndex(({ endM }) => endM > focusedOffset);
+    (buttons[index] ?? buttons.at(-1))?.focus({ preventScroll: true });
+  }
 }

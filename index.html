@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="data:,">
+    <title>Shadetour</title>
+    <meta name="description" content="Compare walking routes in Midtown Manhattan by the metres you spend in direct sun.">
+    <meta property="og:title" content="Shadetour">
+    <meta property="og:description" content="Compare walking routes in Midtown Manhattan by the metres you spend in direct sun.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://driedsandwich.github.io/shadetour/">
+    <meta property="og:image" content="https://driedsandwich.github.io/shadetour/share.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="module" crossorigin src="./assets/index-p-NnOqKV.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BAS_ACPg.css">
+  </head>
+  <body>
+    <header class="masthead shell">
+      <h1>Shadetour</h1>
+      <p class="masthead-line">Compare walking routes by metres in the sun. Nothing is uploaded.</p>
+    </header>
+    <main class="shell">
+      <noscript><p>Enable JavaScript to calculate routes and view the map.</p></noscript>
+      <form id="route-input">
+        <fieldset id="route-fields" disabled>
+          <legend class="sr-only">Walking route</legend>
+          <div class="field">
+            <label for="start">Start corner</label>
+            <select id="start"></select>
+          </div>
+          <div class="field">
+            <label for="end">End corner</label>
+            <select id="end"></select>
+          </div>
+          <button id="compare" type="submit">Compare routes</button>
+        </fieldset>
+        <div class="input-note"><button id="cancel" type="button" disabled hidden>Cancel calculation</button></div>
+      </form>
+
+      <div class="comparison">
+        <section class="results" aria-labelledby="result-heading">
+          <div class="result-header">
+            <h2 id="result-heading">Metres in the sun</h2>
+            <div class="legend">
+              <span><i class="swatch sun" aria-hidden="true"></i>Sun</span>
+              <span><i class="swatch shade" aria-hidden="true"></i>Shade</span>
+            </div>
+          </div>
+          <p id="bar-direction" hidden>Each bar runs from your start on the left to your destination.</p>
+          <div id="shortest-bar" class="route-chart" hidden></div>
+          <p id="status" role="status" aria-live="polite" aria-atomic="true">Preparing the bundled map…</p>
+          <div id="shadier-bar" class="route-chart" hidden></div>
+          <div id="distance-axis" hidden></div>
+          <p id="low-sun" hidden></p>
+          <p id="segment-readout" class="segment-readout" hidden></p>
+        </section>
+
+        <figure id="map-figure" hidden>
+          <figcaption>
+            <span id="map-caption"></span>
+            <button id="map-view" type="button" aria-pressed="false">Whole area</button>
+          </figcaption>
+          <svg id="map" role="img" aria-labelledby="map-caption" aria-describedby="map-help">
+            <defs>
+              <clipPath id="map-clip"><rect id="map-bounds"></rect></clipPath>
+              <pattern id="map-shade-hatch" patternUnits="userSpaceOnUse" width="6" height="6">
+                <rect width="6" height="6"></rect>
+                <path d="M0 1H6"></path>
+              </pattern>
+              <mask id="alternative-dashes" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse">
+                <path id="alternative-dash-line" class="map-line"></path>
+              </mask>
+            </defs>
+            <g clip-path="url(#map-clip)">
+              <use href="#map-bounds" class="map-ground"></use>
+              <path id="streets" fill="none" vector-effect="non-scaling-stroke"></path>
+              <path id="shadows"></path>
+              <path id="buildings" vector-effect="non-scaling-stroke"></path>
+              <g id="shortest" class="map-route">
+                <path class="map-line route-casing"></path>
+                <path class="map-line route-sun"></path>
+                <path class="map-line route-shade"></path>
+              </g>
+              <g id="shadier" class="map-route" mask="url(#alternative-dashes)">
+                <path class="map-line route-casing"></path>
+                <path class="map-line route-sun"></path>
+                <path class="map-line route-shade"></path>
+              </g>
+              <path id="segment-halo" class="map-line"></path>
+              <path id="segment-highlight" class="map-line"></path>
+            </g>
+            <g id="start-marker" class="map-marker" pointer-events="none" hidden>
+              <circle></circle><text>Start</text>
+            </g>
+            <g id="end-marker" class="map-marker" pointer-events="none" hidden>
+              <circle></circle><text>End</text>
+            </g>
+          </svg>
+          <p id="height-coverage" hidden></p>
+          <p class="credit">© OpenStreetMap contributors · <a id="licence-link" href="#open-database-licence" aria-label="ODbL (Open Database License 1.0)">ODbL</a></p>
+        </figure>
+      </div>
+
+      <section class="time-panel" aria-label="Time and date">
+        <div class="clock">
+          <label for="time">Time in New York</label>
+          <output id="local-time" for="time" aria-live="off"></output>
+        </div>
+        <div class="time-track">
+          <div class="time-controls">
+            <button id="play-time" type="button" aria-label="Play time" title="Play time" disabled></button>
+            <input id="time" type="range" form="route-input" aria-describedby="local-time time-help" disabled>
+          </div>
+          <div class="time-labels" aria-hidden="true"><span>Morning</span><span>Noon</span><span>Evening</span></div>
+        </div>
+        <div class="field date-field">
+          <label for="date">Date in New York</label>
+          <input id="date" type="date" form="route-input" required disabled>
+        </div>
+        <p id="time-help">Move the slider to see how shade changes.</p>
+      </section>
+
+      <details id="route-options">
+        <summary>Route options</summary>
+        <div class="options-content">
+          <div class="option-buttons">
+            <div id="examples" role="group" aria-label="Load a bundled example"></div>
+            <button id="clear" type="button" disabled>Clear endpoints</button>
+          </div>
+          <div class="map-options">
+            <label for="map-target">Set on map</label>
+            <select id="map-target">
+              <option value="start">Start</option>
+              <option value="end">End</option>
+            </select>
+            <label class="checkbox"><input id="show-shadows" type="checkbox"> Show building shadows</label>
+          </div>
+          <p id="map-help">Click the map to set the selected endpoint, or use the corner lists.</p>
+        </div>
+      </details>
+
+      <details id="route-details" hidden>
+        <summary>Route details</summary>
+        <div class="details-content">
+          <div id="route-measurements" class="table-scroll" tabindex="0" role="region" aria-label="Route measurements">
+            <table id="routes" hidden>
+              <thead>
+                <tr>
+                  <th scope="col">Route</th>
+                  <th scope="col">Length (m)</th>
+                  <th scope="col">Walking time (min)</th>
+                  <th scope="col">Direct sun (m)</th>
+                  <th scope="col">Street centreline (m)</th>
+                  <th scope="col">Inside footprints (m)</th>
+                  <th scope="col">Inside footprints with unverified cover (m)</th>
+                </tr>
+              </thead>
+              <tbody id="route-rows"></tbody>
+            </table>
+          </div>
+          <p>The bars show the route with the least sun among those up to 10% longer than the shortest. This table also lists longer ones.</p>
+          <p id="route-warnings" hidden></p>
+          <p id="timing" hidden>
+            <span id="utc"></span>
+            Building shadow polygons took <output id="shadow-ms" aria-live="off"></output> ms.
+            Worker calculation took <output id="worker-ms" aria-live="off"></output> ms.
+          </p>
+        </div>
+      </details>
+      <details id="open-database-licence" hidden>
+        <summary>Open Database License 1.0</summary>
+        <div id="licence-text"></div>
+      </details>
+    </main>
+  </body>
+</html>

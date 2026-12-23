@@ -2,29 +2,29 @@
  {
   "id": "S01",
   "title": "Thirty-six more metres, 877 fewer in the sun",
-  "voice": 18.41,
-  "seconds": 19.81,
+  "voice": 18.5,
+  "seconds": 19.9,
   "text": "Shadetour compares walking routes by metres in the sun. This is noon in July, in Midtown Manhattan. The shortest walk has one thousand one hundred and fifty-three metres in the sun. This one is thirty-six metres longer, with two hundred and seventy-six in the sun.",
   "sentences": [
    {
     "text": "Shadetour compares walking routes by metres in the sun.",
     "t0": 0.0,
-    "t1": 3.39
+    "t1": 3.48
    },
    {
     "text": "This is noon in July, in Midtown Manhattan.",
-    "t0": 3.71,
-    "t1": 7.0
+    "t0": 3.8,
+    "t1": 7.08
    },
    {
     "text": "The shortest walk has one thousand one hundred and fifty-three metres in the sun.",
-    "t0": 7.32,
-    "t1": 12.33
+    "t0": 7.4,
+    "t1": 12.42
    },
    {
     "text": "This one is thirty-six metres longer, with two hundred and seventy-six in the sun.",
-    "t0": 12.65,
-    "t1": 18.09
+    "t0": 12.74,
+    "t1": 18.18
    }
   ]
  },

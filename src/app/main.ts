@@ -63,7 +63,7 @@ function drawCatalogue(catalogue: Catalogue): void {
   mapView.drawArea(data);
   const { unknown, total } = data.heightCoverage;
   heightCoverage.textContent = formatMetres(unknown) + ' of ' + formatMetres(total)
-    + ' buildings have no usable height and cast no shadow.';
+    + ' buildings have no usable height, so they get no shadow.';
   heightCoverage.hidden = false;
 
   for (const select of [start, end]) {

@@ -9,6 +9,7 @@
   <body>
     <header class="masthead shell">
       <h1>Shadetour</h1>
+      <p class="masthead-line">Compare walking routes by metres in the sun. Nothing is uploaded.</p>
     </header>
     <main class="shell">
       <noscript><p>Enable JavaScript to calculate routes and view the map.</p></noscript>
@@ -25,7 +26,7 @@
           </div>
           <button id="compare" type="submit">Compare routes</button>
         </fieldset>
-        <div class="input-note"><p>Nothing is uploaded.</p><button id="cancel" type="button" disabled hidden>Cancel calculation</button></div>
+        <div class="input-note"><button id="cancel" type="button" disabled hidden>Cancel calculation</button></div>
       </form>
 
       <div class="comparison">
@@ -37,7 +38,7 @@
               <span><i class="swatch shade" aria-hidden="true"></i>Shade</span>
             </div>
           </div>
-          <p id="bar-direction" hidden>Start on the left, end on the right.</p>
+          <p id="bar-direction" hidden>Each bar runs from your start on the left to your destination.</p>
           <div id="shortest-bar" class="route-chart" hidden></div>
           <p id="status" role="status" aria-live="polite" aria-atomic="true">Preparing the bundled map…</p>
           <div id="shadier-bar" class="route-chart" hidden></div>

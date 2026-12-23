@@ -243,7 +243,7 @@ test('fits both exposure-coloured routes and can switch to the whole area', asyn
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Metres in the sun' })).toBeVisible();
-  await expect(page.getByText('Start on the left, end on the right.')).toHaveCount(1);
+  await expect(page.getByText('Each bar runs from your start on the left to your destination.')).toHaveCount(1);
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'result');
 
   const map = page.locator('#map');

@@ -11,7 +11,7 @@
   --divider: #d3d7de;
   --boundary: #656e78;
   --accent: #123867;
-  --sun: #d17800;
+  --sun: #f5a300;
   --shade: #123867;
   --shade-stripe: #6987ae;
   --highlight: #9fbee8;
@@ -31,8 +31,13 @@ h1, h2, h3, p, figure { margin: 0; }
 .masthead {
   padding-block: 16px 12px;
   border-bottom: 1px solid var(--divider);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 16px;
 }
 
+.masthead-line { color: var(--muted); }
 h1 { color: var(--accent); font-size: 2rem; letter-spacing: -.055em; line-height: 1.1; }
 h2 { font-size: 1.5rem; letter-spacing: -.035em; line-height: 1.2; }
 
@@ -239,7 +244,7 @@ button#map-view[aria-pressed="true"] { border-color: var(--accent); background: 
 #buildings { fill: var(--map-building); stroke: var(--map-edge); stroke-width: .4px; }
 #shadows { fill: var(--map-shadow); }
 .map-line { fill: none; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.route-casing { stroke: var(--paper); stroke-width: 9px; stroke-linecap: round; }
+.route-casing { stroke: var(--ink); stroke-width: 8px; stroke-linecap: round; }
 .route-sun { stroke: var(--sun); stroke-width: 5px; }
 .route-shade { stroke: url(#map-shade-hatch); stroke-width: 5px; }
 #map-shade-hatch rect { fill: var(--shade); }

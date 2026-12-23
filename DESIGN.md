@@ -14,7 +14,7 @@ How much sun can I avoid on this walk, and how much farther would I walk?
 ## Colour roles
 
 - White `#FFFFFF` is the page, sunlit map ground and route casing. Cool neutral `#F3F4F6` backs the trade, table heading and the ground beyond the mapped area.
-- Saturated amber `#D17800` represents sun. Its fill is visible on white, and a charcoal border defines the bars.
+- Saturated amber `#F5A300` represents sun. On its own it is 2.07:1 against white, so a charcoal border defines the bars and a charcoal casing defines the map routes.
 - Deep blue `#123867` represents shade and colours the main action, links and focus. The cool blue suggests the subject directly and is dark enough to separate shade from amber by lightness and keep white button text legible. Blue `#6987AE` hatches the shade pieces.
 - Charcoal `#191F21` is primary type, the route keys and the selection outline. Slate `#495461` is supporting text. `#D3D7DE` separates groups, and `#656E78` defines controls, the map frame and the scale.
 - Buildings use light grey `#E8EAEE` and a faint `#DEE2E8` outline. Building shadows use softened blue `#7F95B7` on white streets. The amber or deep-blue route strokes sit above both layers with white casings.
@@ -35,7 +35,7 @@ How much sun can I avoid on this walk, and how much farther would I walk?
 ## Contrast and interaction
 
 - Primary and supporting text on white measure 16.68:1 and 7.71:1. Supporting text on the cool neutral measures 7.01:1. White on deep blue measures 11.75:1.
-- Control edges on white measure 5.18:1. Amber measures 3.28:1 against white and 3.58:1 against deep blue. Hatching measures 3.18:1 against the shade fill. Shadows measure 3.05:1 on the white street. The amber and light-blue highlight cores measure 5.08:1 and 8.74:1 against charcoal.
+- Control edges on white measure 5.18:1. Amber measures 2.07:1 against white, so it always has a charcoal edge (8.04:1 against amber). Amber measures 5.66:1 against deep blue. Hatching measures 3.18:1 against the shade fill. Shadows measure 3.05:1 on the white street. The amber and light-blue highlight cores measure 5.08:1 and 8.74:1 against charcoal.
 - The map takes 40 percent of the desktop comparison. It opens around the two routes with a margin. The whole-area control switches to the data bounds. The dashed route uses one continuous dash pattern across changes between sun and shade.
 - Tab to either bar. Arrow keys move between sections and Home or End jumps to either end. The outline tracks the current section, and focus follows the distance along the route when a time change redraws the pieces.
 - The time slider updates the clock immediately. The map and comparison update together as the worker completes calculations. While a calculation runs, only the latest additional request is held. Play runs from 10:00 to 16:00 in about six seconds. Reduced motion uses hourly steps with no animation.

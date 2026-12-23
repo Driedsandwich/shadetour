@@ -2,24 +2,29 @@
  {
   "id": "S01",
   "title": "Thirty-six more metres, 877 fewer in the sun",
-  "voice": 14.31,
-  "seconds": 15.71,
-  "text": "Noon in July, in Midtown Manhattan. The shortest walk has one thousand one hundred and fifty-three metres in the sun. This one is thirty-six metres longer, with two hundred and seventy-six in the sun.",
+  "voice": 18.41,
+  "seconds": 19.81,
+  "text": "Shadetour compares walking routes by metres in the sun. This is noon in July, in Midtown Manhattan. The shortest walk has one thousand one hundred and fifty-three metres in the sun. This one is thirty-six metres longer, with two hundred and seventy-six in the sun.",
   "sentences": [
    {
-    "text": "Noon in July, in Midtown Manhattan.",
+    "text": "Shadetour compares walking routes by metres in the sun.",
     "t0": 0.0,
-    "t1": 2.9
+    "t1": 3.39
+   },
+   {
+    "text": "This is noon in July, in Midtown Manhattan.",
+    "t0": 3.71,
+    "t1": 7.0
    },
    {
     "text": "The shortest walk has one thousand one hundred and fifty-three metres in the sun.",
-    "t0": 3.22,
-    "t1": 8.23
+    "t0": 7.32,
+    "t1": 12.33
    },
    {
     "text": "This one is thirty-six metres longer, with two hundred and seventy-six in the sun.",
-    "t0": 8.55,
-    "t1": 13.99
+    "t0": 12.65,
+    "t1": 18.09
    }
   ]
  },
@@ -55,9 +60,9 @@
  {
   "id": "S03",
   "title": "The shadows move with the time",
-  "voice": 12.76,
-  "seconds": 14.16,
-  "text": "Now I change the time. The page works out where the sun is and where each building throws its shadow, and both bars change. Sometimes there is no better way, and it says so.",
+  "voice": 16.49,
+  "seconds": 17.89,
+  "text": "Now I change the time. The page works out where the sun is and where each building throws its shadow, and both bars change. This walk goes straight up Sixth Avenue. No route up to ten percent longer has less sun, and it says so.",
   "sentences": [
    {
     "text": "Now I change the time.",
@@ -70,33 +75,43 @@
     "t1": 8.87
    },
    {
-    "text": "Sometimes there is no better way, and it says so.",
+    "text": "This walk goes straight up Sixth Avenue.",
     "t0": 9.19,
-    "t1": 12.44
+    "t1": 11.54
+   },
+   {
+    "text": "No route up to ten percent longer has less sun, and it says so.",
+    "t0": 11.86,
+    "t1": 16.17
    }
   ]
  },
  {
   "id": "S04",
   "title": "An ordinary walk gains less",
-  "voice": 15.42,
-  "seconds": 16.82,
-  "text": "That first walk is one of the best here. Across two hundred random pairs at the same hour, the median walk avoided one hundred and forty-three metres of sun for eleven extra metres. Thirty-five pairs gained nothing.",
+  "voice": 17.3,
+  "seconds": 18.7,
+  "text": "That first walk is unusual. I tried two hundred random pairs at the same hour, and only one saved as much. The median walk avoided one hundred and forty-three metres of sun for eleven extra metres. Thirty-five pairs gained nothing.",
   "sentences": [
    {
-    "text": "That first walk is one of the best here.",
+    "text": "That first walk is unusual.",
     "t0": 0.0,
-    "t1": 2.39
+    "t1": 2.07
    },
    {
-    "text": "Across two hundred random pairs at the same hour, the median walk avoided one hundred and forty-three metres of sun for eleven extra metres.",
-    "t0": 2.71,
-    "t1": 12.71
+    "text": "I tried two hundred random pairs at the same hour, and only one saved as much.",
+    "t0": 2.39,
+    "t1": 8.04
+   },
+   {
+    "text": "The median walk avoided one hundred and forty-three metres of sun for eleven extra metres.",
+    "t0": 8.36,
+    "t1": 14.59
    },
    {
     "text": "Thirty-five pairs gained nothing.",
-    "t0": 13.03,
-    "t1": 15.1
+    "t0": 14.91,
+    "t1": 16.98
    }
   ]
  },

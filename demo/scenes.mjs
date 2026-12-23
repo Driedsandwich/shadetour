@@ -61,8 +61,17 @@ async function dragTime(api, minute, duration, maxSteps = 12) {
   await api.page.waitForFunction(time => document.querySelector('#utc').textContent.includes(' ' + time + ':00'), local, { timeout: 1500 });
 }
 
+// Choose both corners at noon and compare, without showing the list boxes opening.
+async function walk(api, from, to) {
+  await api.page.locator('#time').fill('720');
+  await api.page.locator('#start').selectOption({ label: from });
+  await api.page.locator('#end').selectOption({ label: to });
+  await api.page.locator('#compare').click();
+}
+
 const study = [
   ['Random pairs', '200'],
+  ['Saved as much as the first walk', '1'],
   ['Median sun avoided', '143 m'],
   ['Median extra walk', '11 m'],
   ['No gain', '35'],
@@ -92,19 +101,21 @@ async function command(api, text) {
 export default {
   async S01(api, scene) {
     const at = cues(api, scene);
+    await at(1);
     await frameComparison(api);
     await api.mark('#map-caption');
     await api.mark('#local-time');
 
-    await at(1);
+    await at(2);
     await api.unmark();
     await zoom(api, '#status', 1.70);
     await api.mark('#shortest-bar .exposure');
 
-    await at(2, -0.8);
+    await at(3);
     await api.unmark();
-    await wide(api);
-    await zoom(api, '#status', 1.70);
+    await api.mark('#status');
+    await at(3, 2.2);
+    await api.unmark();
     await api.mark('#shadier-bar .exposure');
   },
 
@@ -146,23 +157,22 @@ export default {
     await frameComparison(api);
     await dragTime(api, 900, 3800);
 
-    await at(2, -0.85);
-    await wide(api);
-    await dragTime(api, 1200, 1000, 5);
-    await api.page.getByText('No route with less direct sun was found.', { exact: true })
-      .waitFor({ state: 'visible', timeout: 1000 });
+    await at(2, -0.5);
+    await walk(api, '6th Avenue & West 36th Street', '6th Avenue & West 45th Street');
+    await api.page.getByText('No route up to 10% longer has less direct sun.').waitFor({ state: 'visible', timeout: 2000 });
+    await at(3, -0.4);
     await zoom(api, '#status', 1.72);
   },
 
   async S04(api, scene) {
     const at = cues(api, scene);
     await wide(api);
-    await api.page.locator('#time').fill('720');
+    await walk(api, '6th Avenue & West 45th Street', 'East 36th Street & Park Avenue');
     await api.page.locator('#shadier-bar').waitFor({ state: 'visible', timeout: 2000 });
     await zoom(api, '#status', 1.72);
 
     await at(1);
-    // The noon figures are from the repository's RESULT.md, lines 78 and 83.
+    // The noon figures are from the repository's RESULT.md, "21 July 2026 evaluation".
     await api.card(`
       <h1 style="font-size:46px">21 July 2026 · 12:00 EDT</h1>
       <p>Detour cap 10%</p>
@@ -171,12 +181,14 @@ export default {
         <tbody>${studyRows(1)}</tbody>
       </table>`);
     await wide(api);
-    await at(1, 3.55);
+    await at(1, 3.4);
     await api.setCard('tbody', studyRows(2));
-    await at(1, 7.30);
+    await at(2, 0.4);
     await api.setCard('tbody', studyRows(3));
-    await at(2);
+    await at(2, 3.4);
     await api.setCard('tbody', studyRows(4));
+    await at(3);
+    await api.setCard('tbody', studyRows(5));
   },
 
   async S05(api, scene) {

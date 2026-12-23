@@ -7,7 +7,7 @@
 ## S01: Thirty-six more metres, 877 fewer in the sun
 - Seconds: 17
 - Narration:
-  Noon in July, in Midtown Manhattan. The shortest walk has one thousand one hundred and fifty-three metres in the sun. This one is thirty-six metres longer, with two hundred and seventy-six in the sun.
+  Shadetour compares walking routes by metres in the sun. This is noon in July, in Midtown Manhattan. The shortest walk has one thousand one hundred and fifty-three metres in the sun. This one is thirty-six metres longer, with two hundred and seventy-six in the sun.
 - On-screen text:
   1,153 m in sun / 276 m in sun
 - Sources:
@@ -31,11 +31,11 @@
 ## S03: The shadows move with the time
 - Seconds: 24
 - Narration:
-  Now I change the time. The page works out where the sun is and where each building throws its shadow, and both bars change. Sometimes there is no better way, and it says so.
+  Now I change the time. The page works out where the sun is and where each building throws its shadow, and both bars change. This walk goes straight up Sixth Avenue. No route up to ten percent longer has less sun, and it says so.
 - On-screen text:
-  12:00 → 15:00
+  12:00 → 15:00 / 442 m in sun, no better route within 10%
 - Sources:
-  engine result
+  engine result, 6th Avenue from 36th to 45th Street at noon
 - Must-keep conditions:
 - Screen action:
   Drag the slider. Then an example with no better route.
@@ -43,14 +43,14 @@
 ## S04: An ordinary walk gains less
 - Seconds: 27
 - Narration:
-  That first walk is one of the best here. Across two hundred random pairs at the same hour, the median walk avoided one hundred and forty-three metres of sun for eleven extra metres. Thirty-five pairs gained nothing.
+  That first walk is unusual. I tried two hundred random pairs at the same hour, and only one saved as much. The median walk avoided one hundred and forty-three metres of sun for eleven extra metres. Thirty-five pairs gained nothing.
 - On-screen text:
-  200 random pairs, noon, 21 July / median 143 m less sun, 11 m longer / 35 with no gain
+  200 random pairs, noon, 21 July / 1 saved 877 m or more / median 143 m less sun, 11 m longer / 35 with no gain
 - Sources:
   RESULT.md, 10% detour cap
 - Must-keep conditions:
 - Screen action:
-  A plain table with the three figures.
+  A plain table with the figures.
 
 ## S05: A second program gave the same shadows
 - Seconds: 20

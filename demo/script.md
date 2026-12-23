@@ -19,7 +19,7 @@
 ## S02: Each route becomes a straight bar
 - Seconds: 23
 - Narration:
-  I stretched both routes into straight bars at the same scale. Light is sun, dark is shade, in walking order. You can compare them without reading the map. Point at a piece and it lights up on the street.
+  I stretched both routes into straight bars at the same scale. Orange is sun, blue is shade, in walking order. You can compare them without reading the map. Point at a piece and it lights up on the street.
 - On-screen text:
   Sun / Shade / one scale in metres
 - Sources:

@@ -26,9 +26,9 @@
  {
   "id": "S02",
   "title": "Each route becomes a straight bar",
-  "voice": 13.65,
-  "seconds": 15.05,
-  "text": "I stretched both routes into straight bars at the same scale. Light is sun, dark is shade, in walking order. You can compare them without reading the map. Point at a piece and it lights up on the street.",
+  "voice": 13.67,
+  "seconds": 15.07,
+  "text": "I stretched both routes into straight bars at the same scale. Orange is sun, blue is shade, in walking order. You can compare them without reading the map. Point at a piece and it lights up on the street.",
   "sentences": [
    {
     "text": "I stretched both routes into straight bars at the same scale.",
@@ -36,19 +36,19 @@
     "t1": 3.75
    },
    {
-    "text": "Light is sun, dark is shade, in walking order.",
+    "text": "Orange is sun, blue is shade, in walking order.",
     "t0": 4.07,
-    "t1": 7.13
+    "t1": 7.15
    },
    {
     "text": "You can compare them without reading the map.",
-    "t0": 7.45,
-    "t1": 10.11
+    "t0": 7.47,
+    "t1": 10.13
    },
    {
     "text": "Point at a piece and it lights up on the street.",
-    "t0": 10.43,
-    "t1": 13.33
+    "t0": 10.45,
+    "t1": 13.35
    }
   ]
  },

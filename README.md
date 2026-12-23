@@ -81,6 +81,16 @@ npx playwright install --with-deps --only-shell chromium
 npm run test:browser
 ```
 
+### Shadow cross-check
+
+A separate Python program recomputes sun or shade with [astral](https://pypi.org/project/astral/) for the sun position and [shapely](https://pypi.org/project/shapely/) for the buildings. It agreed at all 384 sampled street points at each of four times. Both programs read the same map data, so this does not test the building heights.
+
+```sh
+python3 -m pip install astral==3.2 shapely==2.2.0
+node scripts/crosscheck/sample.ts > points.json
+python3 scripts/crosscheck/crosscheck.py points.json
+```
+
 ## Evaluation on July 21, 2026
 
 The 200 seeded endpoint pairs were drawn from the largest connected component and compared at each local time. The table lists the previously published values followed by the rerun. Distances are Q1, median and Q3 in metres. Each alternative could add up to 10% to the shortest distance.

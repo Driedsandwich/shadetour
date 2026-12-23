@@ -5,3 +5,4 @@ coverage/
 .npmrc
 test-results/
 playwright-report/
+points.json

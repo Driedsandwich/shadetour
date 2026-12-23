@@ -2,9 +2,9 @@
  {
   "id": "S01",
   "title": "Thirty-six more metres, 877 fewer in the sun",
-  "voice": 13.76,
-  "seconds": 15.16,
-  "text": "Noon in July, in Midtown Manhattan. The shortest walk has one thousand one hundred and fifty-three metres in the sun. This one is thirty-six metres longer and has two hundred and seventy-six.",
+  "voice": 14.31,
+  "seconds": 15.71,
+  "text": "Noon in July, in Midtown Manhattan. The shortest walk has one thousand one hundred and fifty-three metres in the sun. This one is thirty-six metres longer, with two hundred and seventy-six in the sun.",
   "sentences": [
    {
     "text": "Noon in July, in Midtown Manhattan.",
@@ -17,18 +17,18 @@
     "t1": 8.23
    },
    {
-    "text": "This one is thirty-six metres longer and has two hundred and seventy-six.",
+    "text": "This one is thirty-six metres longer, with two hundred and seventy-six in the sun.",
     "t0": 8.55,
-    "t1": 13.44
+    "t1": 13.99
    }
   ]
  },
  {
   "id": "S02",
   "title": "Each route becomes a straight bar",
-  "voice": 13.67,
-  "seconds": 15.07,
-  "text": "I stretched both routes into straight bars at the same scale. Orange is sun, blue is shade, in walking order. You can compare them without reading the map. Point at a piece and it lights up on the street.",
+  "voice": 13.57,
+  "seconds": 14.97,
+  "text": "I stretched both routes into straight bars at the same scale. Orange is sun, blue is shade, in walking order. You can compare them without reading the map. Point at a piece and it lights up on the map.",
   "sentences": [
    {
     "text": "I stretched both routes into straight bars at the same scale.",
@@ -46,42 +46,42 @@
     "t1": 10.13
    },
    {
-    "text": "Point at a piece and it lights up on the street.",
+    "text": "Point at a piece and it lights up on the map.",
     "t0": 10.45,
-    "t1": 13.35
+    "t1": 13.25
    }
   ]
  },
  {
   "id": "S03",
   "title": "The shadows move with the time",
-  "voice": 12.67,
-  "seconds": 14.07,
-  "text": "Now I move the time. The page works out where the sun is and where each building throws its shadow, and both bars change. Sometimes there is no better way, and it says so.",
+  "voice": 12.76,
+  "seconds": 14.16,
+  "text": "Now I change the time. The page works out where the sun is and where each building throws its shadow, and both bars change. Sometimes there is no better way, and it says so.",
   "sentences": [
    {
-    "text": "Now I move the time.",
+    "text": "Now I change the time.",
     "t0": 0.0,
-    "t1": 1.66
+    "t1": 1.75
    },
    {
     "text": "The page works out where the sun is and where each building throws its shadow, and both bars change.",
-    "t0": 1.98,
-    "t1": 8.79
+    "t0": 2.07,
+    "t1": 8.87
    },
    {
     "text": "Sometimes there is no better way, and it says so.",
-    "t0": 9.11,
-    "t1": 12.35
+    "t0": 9.19,
+    "t1": 12.44
    }
   ]
  },
  {
   "id": "S04",
   "title": "An ordinary walk gains less",
-  "voice": 16.04,
-  "seconds": 17.44,
-  "text": "That first walk is one of the best here. Across two hundred random pairs at the same hour, the median walk avoided one hundred and forty-three metres of sun for eleven extra metres. Thirty-five of them had nothing to gain.",
+  "voice": 15.42,
+  "seconds": 16.82,
+  "text": "That first walk is one of the best here. Across two hundred random pairs at the same hour, the median walk avoided one hundred and forty-three metres of sun for eleven extra metres. Thirty-five pairs gained nothing.",
   "sentences": [
    {
     "text": "That first walk is one of the best here.",
@@ -94,9 +94,9 @@
     "t1": 12.71
    },
    {
-    "text": "Thirty-five of them had nothing to gain.",
+    "text": "Thirty-five pairs gained nothing.",
     "t0": 13.03,
-    "t1": 15.72
+    "t1": 15.1
    }
   ]
  },

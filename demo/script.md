@@ -7,7 +7,7 @@
 ## S01: Thirty-six more metres, 877 fewer in the sun
 - Seconds: 17
 - Narration:
-  Noon in July, in Midtown Manhattan. The shortest walk has one thousand one hundred and fifty-three metres in the sun. This one is thirty-six metres longer and has two hundred and seventy-six.
+  Noon in July, in Midtown Manhattan. The shortest walk has one thousand one hundred and fifty-three metres in the sun. This one is thirty-six metres longer, with two hundred and seventy-six in the sun.
 - On-screen text:
   1,153 m in sun / 276 m in sun
 - Sources:
@@ -19,7 +19,7 @@
 ## S02: Each route becomes a straight bar
 - Seconds: 23
 - Narration:
-  I stretched both routes into straight bars at the same scale. Orange is sun, blue is shade, in walking order. You can compare them without reading the map. Point at a piece and it lights up on the street.
+  I stretched both routes into straight bars at the same scale. Orange is sun, blue is shade, in walking order. You can compare them without reading the map. Point at a piece and it lights up on the map.
 - On-screen text:
   Sun / Shade / one scale in metres
 - Sources:
@@ -31,7 +31,7 @@
 ## S03: The shadows move with the time
 - Seconds: 24
 - Narration:
-  Now I move the time. The page works out where the sun is and where each building throws its shadow, and both bars change. Sometimes there is no better way, and it says so.
+  Now I change the time. The page works out where the sun is and where each building throws its shadow, and both bars change. Sometimes there is no better way, and it says so.
 - On-screen text:
   12:00 → 15:00
 - Sources:
@@ -43,7 +43,7 @@
 ## S04: An ordinary walk gains less
 - Seconds: 27
 - Narration:
-  That first walk is one of the best here. Across two hundred random pairs at the same hour, the median walk avoided one hundred and forty-three metres of sun for eleven extra metres. Thirty-five of them had nothing to gain.
+  That first walk is one of the best here. Across two hundred random pairs at the same hour, the median walk avoided one hundred and forty-three metres of sun for eleven extra metres. Thirty-five pairs gained nothing.
 - On-screen text:
   200 random pairs, noon, 21 July / median 143 m less sun, 11 m longer / 35 with no gain
 - Sources:

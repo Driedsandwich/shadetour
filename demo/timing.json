@@ -60,9 +60,9 @@
  {
   "id": "S03",
   "title": "The shadows move with the time",
-  "voice": 16.49,
-  "seconds": 17.89,
-  "text": "Now I change the time. The page works out where the sun is and where each building throws its shadow, and both bars change. This walk goes straight up Sixth Avenue. No route up to ten percent longer has less sun, and it says so.",
+  "voice": 18.35,
+  "seconds": 19.75,
+  "text": "Now I change the time. The page works out where the sun is and where each building throws its shadow, and both bars change. Back at noon, here is another walk, up Sixth Avenue. The tool found no route up to ten percent longer with less sun, and it says so.",
   "sentences": [
    {
     "text": "Now I change the time.",
@@ -75,23 +75,23 @@
     "t1": 8.87
    },
    {
-    "text": "This walk goes straight up Sixth Avenue.",
+    "text": "Back at noon, here is another walk, up Sixth Avenue.",
     "t0": 9.19,
-    "t1": 11.54
+    "t1": 12.57
    },
    {
-    "text": "No route up to ten percent longer has less sun, and it says so.",
-    "t0": 11.86,
-    "t1": 16.17
+    "text": "The tool found no route up to ten percent longer with less sun, and it says so.",
+    "t0": 12.89,
+    "t1": 18.03
    }
   ]
  },
  {
   "id": "S04",
   "title": "An ordinary walk gains less",
-  "voice": 17.3,
-  "seconds": 18.7,
-  "text": "That first walk is unusual. I tried two hundred random pairs at the same hour, and only one saved as much. The median walk avoided one hundred and forty-three metres of sun for eleven extra metres. Thirty-five pairs gained nothing.",
+  "voice": 20.05,
+  "seconds": 21.45,
+  "text": "That first walk is unusual. I tried two hundred random pairs at the same hour, and only one saved as much. The median saving was one hundred and forty-three metres of sun, and the median extra distance was eleven metres. For thirty-five pairs, it found no better route.",
   "sentences": [
    {
     "text": "That first walk is unusual.",
@@ -104,23 +104,23 @@
     "t1": 8.04
    },
    {
-    "text": "The median walk avoided one hundred and forty-three metres of sun for eleven extra metres.",
+    "text": "The median saving was one hundred and forty-three metres of sun, and the median extra distance was eleven metres.",
     "t0": 8.36,
-    "t1": 14.59
+    "t1": 16.06
    },
    {
-    "text": "Thirty-five pairs gained nothing.",
-    "t0": 14.91,
-    "t1": 16.98
+    "text": "For thirty-five pairs, it found no better route.",
+    "t0": 16.38,
+    "t1": 19.73
    }
   ]
  },
  {
   "id": "S05",
   "title": "A second program gave the same shadows",
-  "voice": 13.67,
-  "seconds": 15.07,
-  "text": "I checked the shadows with a separate Python program and other libraries. Both agreed at all three hundred and eighty-four street points, at each of four times. They use the same building data.",
+  "voice": 14.91,
+  "seconds": 16.31,
+  "text": "I checked the shadows with a separate Python program and other libraries. Both agreed on sun or shade at all three hundred and eighty-four street points, at each of four times. They use the same building data.",
   "sentences": [
    {
     "text": "I checked the shadows with a separate Python program and other libraries.",
@@ -128,14 +128,14 @@
     "t1": 4.8
    },
    {
-    "text": "Both agreed at all three hundred and eighty-four street points, at each of four times.",
+    "text": "Both agreed on sun or shade at all three hundred and eighty-four street points, at each of four times.",
     "t0": 5.12,
-    "t1": 11.05
+    "t1": 12.29
    },
    {
     "text": "They use the same building data.",
-    "t0": 11.37,
-    "t1": 13.35
+    "t0": 12.61,
+    "t1": 14.59
    }
   ]
  },

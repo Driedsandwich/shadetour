@@ -31,9 +31,9 @@
 ## S03: The shadows move with the time
 - Seconds: 24
 - Narration:
-  Now I change the time. The page works out where the sun is and where each building throws its shadow, and both bars change. This walk goes straight up Sixth Avenue. No route up to ten percent longer has less sun, and it says so.
+  Now I change the time. The page works out where the sun is and where each building throws its shadow, and both bars change. Back at noon, here is another walk, up Sixth Avenue. The tool found no route up to ten percent longer with less sun, and it says so.
 - On-screen text:
-  12:00 → 15:00 / 442 m in sun, no better route within 10%
+  12:00 → 15:00 / back at 12:00, 442 m in sun, no better route found within 10%
 - Sources:
   engine result, 6th Avenue from 36th to 45th Street at noon
 - Must-keep conditions:
@@ -43,7 +43,7 @@
 ## S04: An ordinary walk gains less
 - Seconds: 27
 - Narration:
-  That first walk is unusual. I tried two hundred random pairs at the same hour, and only one saved as much. The median walk avoided one hundred and forty-three metres of sun for eleven extra metres. Thirty-five pairs gained nothing.
+  That first walk is unusual. I tried two hundred random pairs at the same hour, and only one saved as much. The median saving was one hundred and forty-three metres of sun, and the median extra distance was eleven metres. For thirty-five pairs, it found no better route.
 - On-screen text:
   200 random pairs, noon, 21 July / 1 saved 877 m or more / median 143 m less sun, 11 m longer / 35 with no gain
 - Sources:
@@ -55,7 +55,7 @@
 ## S05: A second program gave the same shadows
 - Seconds: 20
 - Narration:
-  I checked the shadows with a separate Python program and other libraries. Both agreed at all three hundred and eighty-four street points, at each of four times. They use the same building data.
+  I checked the shadows with a separate Python program and other libraries. Both agreed on sun or shade at all three hundred and eighty-four street points, at each of four times. They use the same building data.
 - On-screen text:
   384 points × 4 times: all agree / same building data
 - Sources:

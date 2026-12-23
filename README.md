@@ -1,5 +1,11 @@
 # Shadetour
 
+Walk 36 metres further and skip 877 metres of sun.
+
+**Try it in your browser: https://driedsandwich.github.io/shadetour/** (no account, nothing to install)
+
+Built during GenHacks 2026.
+
 Shadetour compares pedestrian routes by length, estimated walking time, and metres in direct sun. The browser app, TypeScript engine, and CLI use a bundled Midtown Manhattan street and building extract. There are no runtime packages, credentials, paid services, or telemetry.
 
 ## Browser app

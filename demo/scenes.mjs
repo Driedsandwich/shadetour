@@ -146,9 +146,6 @@ export default {
     await frameComparison(api);
     await dragTime(api, 900, 3800);
 
-    await at(1, 2.65);
-    await zoom(api, '#map', 1.54);
-
     await at(2, -0.85);
     await wide(api);
     await dragTime(api, 1200, 1000, 5);
@@ -198,7 +195,6 @@ export default {
     const at = cues(api, scene);
     await api.app();
     await frameComparison(api);
-    await api.click('#map-view');
     await zoom(api, '#map', 1.58);
 
     await at(1, -0.85);
@@ -209,7 +205,5 @@ export default {
     await at(2, -0.85);
     await api.unmark();
     await wide(api);
-    await zoom(api, '.credit', 2.38);
-    await api.mark('.credit');
   },
 };
